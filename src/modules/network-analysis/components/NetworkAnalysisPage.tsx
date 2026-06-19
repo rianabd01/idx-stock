@@ -11,6 +11,7 @@ import { NodeDetailPanel } from "./NodeDetailPanel";
 
 export function NetworkAnalysisPage() {
   const [theme, setTheme] = useState<GraphTheme>("dark");
+  const [relationshipDepth, setRelationshipDepth] = useState(2);
   const { data, error, isLoading } = useNetworkGraph();
   const { query, results, setQuery } = useNodeSearch(data?.nodes);
   const { relationships, selectedNode, selectedNodeId, setSelectedNodeId } =
@@ -59,6 +60,7 @@ export function NetworkAnalysisPage() {
           edges={data.edges}
           nodes={data.nodes}
           onSelectNode={handleSelectNode}
+          relationshipDepth={relationshipDepth}
           selectedNodeId={selectedNodeId}
           theme={theme}
         />
@@ -68,9 +70,11 @@ export function NetworkAnalysisPage() {
         <div className="pointer-events-auto relative w-full max-w-md">
           <GraphToolbar
             onChangeQuery={setQuery}
+            onChangeRelationshipDepth={setRelationshipDepth}
             onSelectNode={handleSelectSearchResult}
             onToggleTheme={handleToggleTheme}
             query={query}
+            relationshipDepth={relationshipDepth}
             results={results}
             theme={theme}
             versions={data.versions}

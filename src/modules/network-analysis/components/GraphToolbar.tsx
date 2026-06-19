@@ -3,19 +3,23 @@ import type { NetworkNode, PublicationVersion } from "../types";
 
 type GraphToolbarProps = {
   query: string;
+  relationshipDepth: number;
   results: NetworkNode[];
   theme: GraphTheme;
   versions: PublicationVersion[];
   onChangeQuery: (query: string) => void;
+  onChangeRelationshipDepth: (depth: number) => void;
   onSelectNode: (node: NetworkNode) => void;
   onToggleTheme: () => void;
 };
 
 export function GraphToolbar({
   onChangeQuery,
+  onChangeRelationshipDepth,
   onSelectNode,
   onToggleTheme,
   query,
+  relationshipDepth,
   results,
   theme,
   versions,
@@ -73,6 +77,22 @@ export function GraphToolbar({
                 {version.period_date}
               </option>
             ))}
+          </select>
+        </label>
+
+        <label className={`flex flex-col gap-1 text-xs ${mutedClass}`}>
+          Tingkat relasi
+          <select
+            className={`rounded-2xl border px-3 py-2 outline-none ${fieldClass}`}
+            onChange={(event) =>
+              onChangeRelationshipDepth(Number(event.target.value))
+            }
+            value={relationshipDepth}
+          >
+            <option value={1}>1 tingkat</option>
+            <option value={2}>2 tingkat</option>
+            <option value={3}>3 tingkat</option>
+            <option value={4}>4 tingkat</option>
           </select>
         </label>
       </div>

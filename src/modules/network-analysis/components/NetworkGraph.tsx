@@ -10,15 +10,13 @@ import type { NetworkEdge, NetworkNode } from "../types";
 type NetworkGraphProps = {
   edges: NetworkEdge[];
   nodes: NetworkNode[];
+  relationshipDepth: number;
   selectedNodeId: string | null;
   theme: GraphTheme;
   onSelectNode: (nodeId: string | null) => void;
 };
 
-function getLargestComponentNodeIds(
-  nodes: NetworkNode[],
-  edges: NetworkEdge[],
-) {
+function buildAdjacency(nodes: NetworkNode[], edges: NetworkEdge[]) {
   const adjacency = new Map(nodes.map((node) => [node.id, new Set<string>()]));
 
   for (const edge of edges) {
@@ -26,6 +24,74 @@ function getLargestComponentNodeIds(
     adjacency.get(edge.target)?.add(edge.source);
   }
 
+  return adjacency;
+}
+
+function getConnectedComponentNodeIds(
+  startNodeId: string,
+  adjacency: Map<string, Set<string>>,
+) {
+  const component: string[] = [];
+  const queue = [startNodeId];
+  const visited = new Set([startNodeId]);
+
+  while (queue.length > 0) {
+    const currentNodeId = queue.shift();
+
+    if (!currentNodeId) {
+      continue;
+    }
+
+    component.push(currentNodeId);
+
+    for (const neighborId of adjacency.get(currentNodeId) ?? []) {
+      if (!visited.has(neighborId)) {
+        visited.add(neighborId);
+        queue.push(neighborId);
+      }
+    }
+  }
+
+  return component;
+}
+
+function getDepthLimitedNodeIds(
+  startNodeId: string,
+  adjacency: Map<string, Set<string>>,
+  maxDepth: number,
+) {
+  const result: string[] = [];
+  const queue = [{ depth: 0, nodeId: startNodeId }];
+  const visited = new Set([startNodeId]);
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+
+    if (!current) {
+      continue;
+    }
+
+    result.push(current.nodeId);
+
+    if (current.depth >= maxDepth) {
+      continue;
+    }
+
+    for (const neighborId of adjacency.get(current.nodeId) ?? []) {
+      if (!visited.has(neighborId)) {
+        visited.add(neighborId);
+        queue.push({ depth: current.depth + 1, nodeId: neighborId });
+      }
+    }
+  }
+
+  return result;
+}
+
+function getLargestComponentNodeIds(
+  nodes: NetworkNode[],
+  adjacency: Map<string, Set<string>>,
+) {
   const visited = new Set<string>();
   let largestComponent: string[] = [];
 
@@ -34,25 +100,10 @@ function getLargestComponentNodeIds(
       continue;
     }
 
-    const component: string[] = [];
-    const queue = [node.id];
-    visited.add(node.id);
+    const component = getConnectedComponentNodeIds(node.id, adjacency);
 
-    while (queue.length > 0) {
-      const currentNodeId = queue.shift();
-
-      if (!currentNodeId) {
-        continue;
-      }
-
-      component.push(currentNodeId);
-
-      for (const neighborId of adjacency.get(currentNodeId) ?? []) {
-        if (!visited.has(neighborId)) {
-          visited.add(neighborId);
-          queue.push(neighborId);
-        }
-      }
+    for (const nodeId of component) {
+      visited.add(nodeId);
     }
 
     if (component.length > largestComponent.length) {
@@ -67,6 +118,7 @@ export function NetworkGraph({
   edges,
   nodes,
   onSelectNode,
+  relationshipDepth,
   selectedNodeId,
   theme,
 }: NetworkGraphProps) {
@@ -77,22 +129,28 @@ export function NetworkGraph({
     () => new Map(nodes.map((node) => [node.id, node.position])),
     [nodes],
   );
+  const adjacency = useMemo(() => buildAdjacency(nodes, edges), [edges, nodes]);
   const largestComponentNodeIds = useMemo(
-    () => getLargestComponentNodeIds(nodes, edges),
-    [edges, nodes],
+    () => getLargestComponentNodeIds(nodes, adjacency),
+    [adjacency, nodes],
   );
 
-  const getLargestComponentElements = useCallback(
-    (cy: Core) => {
+  const getComponentElements = useCallback(
+    (cy: Core, componentNodeIds: string[]) => {
       let componentNodes = cy.collection();
 
-      for (const nodeId of largestComponentNodeIds) {
+      for (const nodeId of componentNodeIds) {
         componentNodes = componentNodes.union(cy.getElementById(nodeId));
       }
 
-      return componentNodes.closedNeighborhood();
+      return componentNodes.union(componentNodes.edgesWith(componentNodes));
     },
-    [largestComponentNodeIds],
+    [],
+  );
+
+  const getLargestComponentElements = useCallback(
+    (cy: Core) => getComponentElements(cy, largestComponentNodeIds),
+    [getComponentElements, largestComponentNodeIds],
   );
 
   const showDefaultComponent = useCallback(
@@ -197,31 +255,40 @@ export function NetworkGraph({
     }
 
     const selected = cy.getElementById(selectedNodeId);
-    const neighborhood = selected.closedNeighborhood();
-    const neighborNodes = selected
-      .neighborhood("node")
-      .sort((first, second) => first.id().localeCompare(second.id()));
-    const radius = Math.max(260, Math.min(900, neighborNodes.length * 18));
+    const componentNodeIds = getDepthLimitedNodeIds(
+      selectedNodeId,
+      adjacency,
+      relationshipDepth,
+    );
+    const componentElements = getComponentElements(cy, componentNodeIds);
+    const componentNodes = componentElements.nodes();
 
     cy.batch(() => {
-      cy.elements().not(neighborhood).style("display", "none");
-      neighborhood.removeStyle("display");
-      selected.position({ x: 0, y: 0 });
+      cy.elements().not(componentElements).style("display", "none");
+      componentElements.removeStyle("display");
       selected.addClass("selected");
 
-      neighborNodes.forEach((node, index) => {
-        const angle = (2 * Math.PI * index) / Math.max(neighborNodes.length, 1);
-        node.position({
-          x: Math.cos(angle) * radius,
-          y: Math.sin(angle) * radius,
+      if (componentNodes.length <= 120) {
+        const sortedNodes = componentNodes
+          .filter((node) => node.id() !== selectedNodeId)
+          .sort((first, second) => first.id().localeCompare(second.id()));
+        const radius = Math.max(320, Math.min(1400, sortedNodes.length * 22));
+
+        selected.position({ x: 0, y: 0 });
+        sortedNodes.forEach((node, index) => {
+          const angle = (2 * Math.PI * index) / Math.max(sortedNodes.length, 1);
+          node.position({
+            x: Math.cos(angle) * radius,
+            y: Math.sin(angle) * radius,
+          });
         });
-      });
+      }
     });
 
     cy.animate(
       {
         fit: {
-          eles: neighborhood,
+          eles: componentElements,
           padding: 96,
         },
       },
@@ -229,7 +296,14 @@ export function NetworkGraph({
         duration: 450,
       },
     );
-  }, [focusDefaultView, originalPositions, selectedNodeId]);
+  }, [
+    adjacency,
+    focusDefaultView,
+    getComponentElements,
+    originalPositions,
+    relationshipDepth,
+    selectedNodeId,
+  ]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

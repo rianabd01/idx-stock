@@ -6,6 +6,16 @@ type MetricsSummaryProps = {
   theme: GraphTheme;
 };
 
+function formatMetric(label: string, value: number) {
+  if (label === "Density") {
+    return value.toExponential(2);
+  }
+
+  return new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
 export function MetricsSummary({ summary, theme }: MetricsSummaryProps) {
   const isDark = theme === "dark";
   const items = [
@@ -14,27 +24,29 @@ export function MetricsSummary({ summary, theme }: MetricsSummaryProps) {
     ["Investor", summary.investor_count],
     ["Company", summary.company_count],
     ["Density", summary.density],
-  ];
+  ] as const;
 
   return (
     <section className="grid grid-cols-2 gap-2 xl:grid-cols-5">
       {items.map(([label, value]) => (
         <div
-          className={`rounded-2xl border p-3 shadow-xl backdrop-blur-xl ${
+          className={`min-w-0 rounded-md border p-3 shadow-md backdrop-blur-xl ${
             isDark
-              ? "border-white/10 bg-slate-950/70 text-white shadow-black/30"
-              : "border-slate-200 bg-white/85 text-slate-950 shadow-slate-200/70"
+              ? "border-stone-700/70 bg-stone-950/76 text-stone-100 shadow-stone-950/25"
+              : "border-stone-300/80 bg-stone-50/88 text-stone-900 shadow-stone-300/30"
           }`}
           key={label}
         >
           <p
             className={
-              isDark ? "text-slate-400 text-xs" : "text-slate-500 text-xs"
+              isDark ? "text-stone-400 text-xs" : "text-stone-500 text-xs"
             }
           >
             {label}
           </p>
-          <p className="mt-1 font-semibold text-lg">{value}</p>
+          <p className="mt-1 truncate font-semibold text-base tabular-nums">
+            {formatMetric(label, value)}
+          </p>
         </div>
       ))}
     </section>

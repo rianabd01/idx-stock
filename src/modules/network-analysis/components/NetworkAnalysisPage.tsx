@@ -12,6 +12,7 @@ import { NodeDetailPanel } from "./NodeDetailPanel";
 export function NetworkAnalysisPage() {
   const [theme, setTheme] = useState<GraphTheme>("dark");
   const [relationshipDepth, setRelationshipDepth] = useState(2);
+  const [zoomPercent, setZoomPercent] = useState(50);
   const { data, error, isLoading } = useNetworkGraph();
   const { query, results, setQuery } = useNodeSearch(data?.nodes);
   const { relationships, selectedNode, selectedNodeId, setSelectedNodeId } =
@@ -38,8 +39,8 @@ export function NetworkAnalysisPage() {
 
   const shellClass =
     theme === "dark"
-      ? "bg-slate-950 text-white"
-      : "bg-slate-100 text-slate-950";
+      ? "bg-stone-950 text-stone-100"
+      : "bg-stone-100 text-stone-900";
 
   if (isLoading) {
     return (
@@ -59,10 +60,12 @@ export function NetworkAnalysisPage() {
         <NetworkGraph
           edges={data.edges}
           nodes={data.nodes}
+          onChangeZoomPercent={setZoomPercent}
           onSelectNode={handleSelectNode}
           relationshipDepth={relationshipDepth}
           selectedNodeId={selectedNodeId}
           theme={theme}
+          zoomPercent={zoomPercent}
         />
       </div>
 
@@ -83,6 +86,19 @@ export function NetworkAnalysisPage() {
 
         <div className="pointer-events-auto absolute top-4 right-4 left-4 mt-[220px] lg:top-6 lg:right-6 lg:left-auto lg:mt-0 lg:w-[460px]">
           <MetricsSummary summary={data.summary} theme={theme} />
+        </div>
+
+        <div className="pointer-events-auto absolute top-1/2 right-4 flex -translate-y-1/2 flex-col items-center gap-3 rounded-md border border-stone-700/70 bg-stone-950/76 px-3 py-4 text-stone-200 shadow-lg backdrop-blur-xl lg:right-6">
+          <span className="text-xs tabular-nums">{zoomPercent}%</span>
+          <input
+            aria-label="Zoom graph"
+            className="h-36 w-2 cursor-pointer accent-stone-400 [writing-mode:vertical-lr]"
+            max={100}
+            min={0}
+            onChange={(event) => setZoomPercent(Number(event.target.value))}
+            type="range"
+            value={zoomPercent}
+          />
         </div>
 
         <div className="pointer-events-auto absolute right-4 bottom-4 left-4 lg:right-6 lg:bottom-6 lg:left-auto lg:w-[420px]">

@@ -13,6 +13,8 @@ type NetworkGraphProps = {
   relationshipDepth: number;
   selectedNodeId: string | null;
   theme: GraphTheme;
+  zoomPercent: number;
+  onChangeZoomPercent: (zoomPercent: number) => void;
   onSelectNode: (nodeId: string | null) => void;
 };
 
@@ -88,6 +90,18 @@ function getDepthLimitedNodeIds(
   return result;
 }
 
+function toZoomScale(percent: number) {
+  const normalizedPercent = Math.max(0, Math.min(100, percent)) / 100;
+
+  return 0.2 + normalizedPercent ** 2 * 24.8;
+}
+
+function toZoomPercent(scale: number) {
+  return Math.round(
+    Math.sqrt(Math.max(0, Math.min(24.8, scale - 0.2)) / 24.8) * 100,
+  );
+}
+
 function getLargestComponentNodeIds(
   nodes: NetworkNode[],
   adjacency: Map<string, Set<string>>,
@@ -117,14 +131,18 @@ function getLargestComponentNodeIds(
 export function NetworkGraph({
   edges,
   nodes,
+  onChangeZoomPercent,
   onSelectNode,
   relationshipDepth,
   selectedNodeId,
   theme,
+  zoomPercent,
 }: NetworkGraphProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cyRef = useRef<Core | null>(null);
+  const baseZoomRef = useRef(1);
   const selectedNodeIdRef = useRef<string | null>(null);
+  const zoomPercentRef = useRef(zoomPercent);
   const originalPositions = useMemo(
     () => new Map(nodes.map((node) => [node.id, node.position])),
     [nodes],
@@ -167,6 +185,18 @@ export function NetworkGraph({
     [getLargestComponentElements],
   );
 
+  const applyZoomPercent = useCallback((cy: Core, percent: number) => {
+    const zoomScale = toZoomScale(percent);
+
+    cy.zoom({
+      level: baseZoomRef.current * zoomScale,
+      renderedPosition: {
+        x: cy.width() / 2,
+        y: cy.height() / 2,
+      },
+    });
+  }, []);
+
   const focusDefaultView = useCallback(
     (cy: Core, duration = 0) => {
       const componentElements = showDefaultComponent(cy);
@@ -181,17 +211,27 @@ export function NetworkGraph({
           },
           { duration },
         );
+        window.setTimeout(() => {
+          baseZoomRef.current = cy.zoom();
+          applyZoomPercent(cy, zoomPercentRef.current);
+        }, duration + 20);
         return;
       }
 
       cy.fit(componentElements, 96);
+      baseZoomRef.current = cy.zoom();
+      applyZoomPercent(cy, zoomPercentRef.current);
     },
-    [showDefaultComponent],
+    [applyZoomPercent, showDefaultComponent],
   );
 
   useEffect(() => {
     selectedNodeIdRef.current = selectedNodeId;
   }, [selectedNodeId]);
+
+  useEffect(() => {
+    zoomPercentRef.current = zoomPercent;
+  }, [zoomPercent]);
 
   useEffect(() => {
     if (!containerRef.current) {
@@ -202,7 +242,7 @@ export function NetworkGraph({
       container: containerRef.current,
       elements: toCytoscapeElements(nodes, edges),
       layout: graphLayout,
-      maxZoom: 4,
+      maxZoom: 20,
       minZoom: 0.03,
       style: getGraphStyles("dark"),
       wheelSensitivity: 0.18,
@@ -223,17 +263,35 @@ export function NetworkGraph({
       }
     });
 
+    cy.on("zoom", () => {
+      const scale = cy.zoom() / baseZoomRef.current;
+      const nextZoomPercent = toZoomPercent(scale);
+
+      zoomPercentRef.current = nextZoomPercent;
+      onChangeZoomPercent(nextZoomPercent);
+    });
+
     cyRef.current = cy;
 
     return () => {
       cy.destroy();
       cyRef.current = null;
     };
-  }, [edges, focusDefaultView, nodes, onSelectNode]);
+  }, [edges, focusDefaultView, nodes, onChangeZoomPercent, onSelectNode]);
 
   useEffect(() => {
     cyRef.current?.style(getGraphStyles(theme));
   }, [theme]);
+
+  useEffect(() => {
+    const cy = cyRef.current;
+
+    if (!cy) {
+      return;
+    }
+
+    applyZoomPercent(cy, zoomPercent);
+  }, [applyZoomPercent, zoomPercent]);
 
   useEffect(() => {
     const cy = cyRef.current;
@@ -296,8 +354,13 @@ export function NetworkGraph({
         duration: 450,
       },
     );
+    window.setTimeout(() => {
+      baseZoomRef.current = cy.zoom();
+      applyZoomPercent(cy, zoomPercentRef.current);
+    }, 470);
   }, [
     adjacency,
+    applyZoomPercent,
     focusDefaultView,
     getComponentElements,
     originalPositions,

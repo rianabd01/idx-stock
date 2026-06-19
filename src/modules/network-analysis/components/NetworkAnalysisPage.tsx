@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
+import type { GraphTheme } from "../helpers/graphStyles";
 import { useNetworkGraph, useNodeSearch, useSelectedNode } from "../hooks";
 import type { NetworkNode } from "../types";
 import { GraphToolbar } from "./GraphToolbar";
@@ -9,6 +10,7 @@ import { NetworkGraph } from "./NetworkGraph";
 import { NodeDetailPanel } from "./NodeDetailPanel";
 
 export function NetworkAnalysisPage() {
+  const [theme, setTheme] = useState<GraphTheme>("dark");
   const { data, error, isLoading } = useNetworkGraph();
   const { query, results, setQuery } = useNodeSearch(data?.nodes);
   const { relationships, selectedNode, selectedNodeId, setSelectedNodeId } =
@@ -29,36 +31,63 @@ export function NetworkAnalysisPage() {
     [setQuery, setSelectedNodeId],
   );
 
+  const handleToggleTheme = useCallback(() => {
+    setTheme((currentTheme) => (currentTheme === "dark" ? "light" : "dark"));
+  }, []);
+
+  const shellClass =
+    theme === "dark"
+      ? "bg-slate-950 text-white"
+      : "bg-slate-100 text-slate-950";
+
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-slate-50 p-6">Memuat graph...</main>
+      <main className={`min-h-screen p-6 ${shellClass}`}>Memuat graph...</main>
     );
   }
 
   if (error || !data) {
-    return <main className="min-h-screen bg-slate-50 p-6">{error}</main>;
+    return <main className={`min-h-screen p-6 ${shellClass}`}>{error}</main>;
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-6">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
-        <GraphToolbar
-          onChangeQuery={setQuery}
-          onSelectNode={handleSelectSearchResult}
-          query={query}
-          results={results}
-          versions={data.versions}
+    <main
+      className={`relative h-screen w-screen overflow-hidden ${shellClass}`}
+    >
+      <div className="absolute inset-0">
+        <NetworkGraph
+          edges={data.edges}
+          nodes={data.nodes}
+          onSelectNode={handleSelectNode}
+          selectedNodeId={selectedNodeId}
+          theme={theme}
         />
-        <MetricsSummary summary={data.summary} />
-        <section className="grid gap-5 lg:grid-cols-[1fr_380px]">
-          <NetworkGraph
-            edges={data.edges}
-            nodes={data.nodes}
-            onSelectNode={handleSelectNode}
-            selectedNodeId={selectedNodeId}
+      </div>
+
+      <div className="pointer-events-none absolute inset-0 z-10 p-4 lg:p-6">
+        <div className="pointer-events-auto relative w-full max-w-md">
+          <GraphToolbar
+            onChangeQuery={setQuery}
+            onSelectNode={handleSelectSearchResult}
+            onToggleTheme={handleToggleTheme}
+            query={query}
+            results={results}
+            theme={theme}
+            versions={data.versions}
           />
-          <NodeDetailPanel node={selectedNode} relationships={relationships} />
-        </section>
+        </div>
+
+        <div className="pointer-events-auto absolute top-4 right-4 left-4 mt-[220px] lg:top-6 lg:right-6 lg:left-auto lg:mt-0 lg:w-[460px]">
+          <MetricsSummary summary={data.summary} theme={theme} />
+        </div>
+
+        <div className="pointer-events-auto absolute right-4 bottom-4 left-4 lg:right-6 lg:bottom-6 lg:left-auto lg:w-[420px]">
+          <NodeDetailPanel
+            node={selectedNode}
+            relationships={relationships}
+            theme={theme}
+          />
+        </div>
       </div>
     </main>
   );

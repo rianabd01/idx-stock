@@ -1,22 +1,74 @@
 "use client";
 
 import cytoscape, { type Core } from "cytoscape";
-import { useEffect, useMemo, useRef } from "react";
-import { graphLayout, graphStyles, toCytoscapeElements } from "../helpers";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { toCytoscapeElements } from "../helpers/cytoscapeElements";
+import { graphLayout } from "../helpers/graphLayout";
+import { type GraphTheme, getGraphStyles } from "../helpers/graphStyles";
 import type { NetworkEdge, NetworkNode } from "../types";
 
 type NetworkGraphProps = {
   edges: NetworkEdge[];
   nodes: NetworkNode[];
   selectedNodeId: string | null;
+  theme: GraphTheme;
   onSelectNode: (nodeId: string | null) => void;
 };
+
+function getLargestComponentNodeIds(
+  nodes: NetworkNode[],
+  edges: NetworkEdge[],
+) {
+  const adjacency = new Map(nodes.map((node) => [node.id, new Set<string>()]));
+
+  for (const edge of edges) {
+    adjacency.get(edge.source)?.add(edge.target);
+    adjacency.get(edge.target)?.add(edge.source);
+  }
+
+  const visited = new Set<string>();
+  let largestComponent: string[] = [];
+
+  for (const node of nodes) {
+    if (visited.has(node.id)) {
+      continue;
+    }
+
+    const component: string[] = [];
+    const queue = [node.id];
+    visited.add(node.id);
+
+    while (queue.length > 0) {
+      const currentNodeId = queue.shift();
+
+      if (!currentNodeId) {
+        continue;
+      }
+
+      component.push(currentNodeId);
+
+      for (const neighborId of adjacency.get(currentNodeId) ?? []) {
+        if (!visited.has(neighborId)) {
+          visited.add(neighborId);
+          queue.push(neighborId);
+        }
+      }
+    }
+
+    if (component.length > largestComponent.length) {
+      largestComponent = component;
+    }
+  }
+
+  return largestComponent;
+}
 
 export function NetworkGraph({
   edges,
   nodes,
   onSelectNode,
   selectedNodeId,
+  theme,
 }: NetworkGraphProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cyRef = useRef<Core | null>(null);
@@ -24,6 +76,59 @@ export function NetworkGraph({
   const originalPositions = useMemo(
     () => new Map(nodes.map((node) => [node.id, node.position])),
     [nodes],
+  );
+  const largestComponentNodeIds = useMemo(
+    () => getLargestComponentNodeIds(nodes, edges),
+    [edges, nodes],
+  );
+
+  const getLargestComponentElements = useCallback(
+    (cy: Core) => {
+      let componentNodes = cy.collection();
+
+      for (const nodeId of largestComponentNodeIds) {
+        componentNodes = componentNodes.union(cy.getElementById(nodeId));
+      }
+
+      return componentNodes.closedNeighborhood();
+    },
+    [largestComponentNodeIds],
+  );
+
+  const showDefaultComponent = useCallback(
+    (cy: Core) => {
+      const componentElements = getLargestComponentElements(cy);
+
+      cy.batch(() => {
+        cy.elements().style("display", "none");
+        componentElements.removeStyle("display");
+      });
+
+      return componentElements;
+    },
+    [getLargestComponentElements],
+  );
+
+  const focusDefaultView = useCallback(
+    (cy: Core, duration = 0) => {
+      const componentElements = showDefaultComponent(cy);
+
+      if (duration > 0) {
+        cy.animate(
+          {
+            fit: {
+              eles: componentElements,
+              padding: 96,
+            },
+          },
+          { duration },
+        );
+        return;
+      }
+
+      cy.fit(componentElements, 96);
+    },
+    [showDefaultComponent],
   );
 
   useEffect(() => {
@@ -39,7 +144,14 @@ export function NetworkGraph({
       container: containerRef.current,
       elements: toCytoscapeElements(nodes, edges),
       layout: graphLayout,
-      style: graphStyles,
+      maxZoom: 4,
+      minZoom: 0.03,
+      style: getGraphStyles("dark"),
+      wheelSensitivity: 0.18,
+    });
+
+    cy.ready(() => {
+      focusDefaultView(cy);
     });
 
     cy.on("tap", "node", (event) => {
@@ -59,7 +171,11 @@ export function NetworkGraph({
       cy.destroy();
       cyRef.current = null;
     };
-  }, [edges, nodes, onSelectNode]);
+  }, [edges, focusDefaultView, nodes, onSelectNode]);
+
+  useEffect(() => {
+    cyRef.current?.style(getGraphStyles(theme));
+  }, [theme]);
 
   useEffect(() => {
     const cy = cyRef.current;
@@ -76,7 +192,7 @@ export function NetworkGraph({
           cy.getElementById(nodeId).position(position);
         }
       });
-      cy.fit(cy.elements(), 48);
+      focusDefaultView(cy, 350);
       return;
     }
 
@@ -106,18 +222,14 @@ export function NetworkGraph({
       {
         fit: {
           eles: neighborhood,
-          padding: 80,
+          padding: 96,
         },
       },
       {
         duration: 450,
       },
     );
-  }, [originalPositions, selectedNodeId]);
+  }, [focusDefaultView, originalPositions, selectedNodeId]);
 
-  return (
-    <div className="h-[640px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div ref={containerRef} className="h-full w-full" />
-    </div>
-  );
+  return <div ref={containerRef} className="h-full w-full" />;
 }

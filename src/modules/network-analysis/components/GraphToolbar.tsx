@@ -1,3 +1,5 @@
+import { MoonStar } from "@/components/animate-ui/icons/moon-star";
+import { Sun } from "@/components/animate-ui/icons/sun";
 import type { GraphTheme } from "../helpers/graphStyles";
 import type { NetworkNode, PublicationVersion } from "../types";
 
@@ -27,11 +29,11 @@ export function GraphToolbar({
   const isDark = theme === "dark";
   const panelClass = isDark
     ? "border-stone-700/70 bg-stone-950/82 text-stone-100 shadow-stone-950/30 backdrop-blur-xl"
-    : "border-stone-300/80 bg-stone-50/88 text-stone-900 shadow-stone-300/40 backdrop-blur-xl";
+    : "border-stone-300/55 bg-stone-50/58 text-stone-900 shadow-stone-300/20 backdrop-blur-md";
   const mutedClass = isDark ? "text-stone-400" : "text-stone-500";
   const fieldClass = isDark
     ? "border-stone-700 bg-stone-900/90 text-stone-100 placeholder:text-stone-500 focus:border-stone-500 focus:ring-stone-500/10"
-    : "border-stone-300 bg-stone-50/90 text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:ring-stone-300/30";
+    : "border-stone-300/60 bg-stone-50/60 text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:ring-stone-300/30";
 
   return (
     <div className={`rounded-md border p-4 shadow-lg ${panelClass}`}>
@@ -53,17 +55,21 @@ export function GraphToolbar({
           onClick={onToggleTheme}
           type="button"
         >
-          {isDark ? "Light" : "Dark"}
+          {isDark ? (
+            <MoonStar size={20} animateOnHover />
+          ) : (
+            <Sun size={20} animateOnHover />
+          )}
         </button>
       </div>
 
       <div className="mt-4 grid gap-3">
         <label className={`flex flex-col gap-1 text-xs ${mutedClass}`}>
-          Search emiten atau investor
+          Cari
           <input
             className={`rounded-sm border px-3 py-2.5 outline-none transition focus:ring-4 ${fieldClass}`}
             onChange={(event) => onChangeQuery(event.target.value)}
-            placeholder="Cari BBCA, investor, negara..."
+            placeholder="Cari saham atau investor..."
             type="search"
             value={query}
           />

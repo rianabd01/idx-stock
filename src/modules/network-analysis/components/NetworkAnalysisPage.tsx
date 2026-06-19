@@ -1,22 +1,22 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { SquareDashedKanban } from "@/components/animate-ui/icons/square-dashed-kanban";
 import type { GraphTheme } from "../helpers/graphStyles";
 import { useNetworkGraph, useNodeSearch, useSelectedNode } from "../hooks";
 import type { NetworkNode } from "../types";
 import { GraphToolbar } from "./GraphToolbar";
-import { MetricsSummary } from "./MetricsSummary";
 import { NetworkGraph } from "./NetworkGraph";
 import { NodeDetailPanel } from "./NodeDetailPanel";
 
 export function NetworkAnalysisPage() {
   const [theme, setTheme] = useState<GraphTheme>("dark");
-  const [relationshipDepth, setRelationshipDepth] = useState(2);
+  const [relationshipDepth, setRelationshipDepth] = useState(1);
   const [zoomPercent, setZoomPercent] = useState(50);
   const { data, error, isLoading } = useNetworkGraph();
   const { query, results, setQuery } = useNodeSearch(data?.nodes);
   const { relationships, selectedNode, selectedNodeId, setSelectedNodeId } =
-    useSelectedNode(data?.nodes, data?.edges);
+    useSelectedNode(data?.nodes, data?.edges, relationshipDepth);
 
   const handleSelectNode = useCallback(
     (nodeId: string | null) => {
@@ -44,7 +44,14 @@ export function NetworkAnalysisPage() {
 
   if (isLoading) {
     return (
-      <main className={`min-h-screen p-6 ${shellClass}`}>Memuat graph...</main>
+      <main
+        className={`grid min-h-screen place-items-center p-6 ${shellClass}`}
+      >
+        <div className="flex flex-col items-center gap-3">
+          <SquareDashedKanban animate loop size={42} />
+          {/* <p className="text-sm text-stone-400">Memuat graph...</p> */}
+        </div>
+      </main>
     );
   }
 
@@ -83,13 +90,19 @@ export function NetworkAnalysisPage() {
             versions={data.versions}
           />
         </div>
-
+        {/* 
         <div className="pointer-events-auto absolute top-4 right-4 left-4 mt-[220px] lg:top-6 lg:right-6 lg:left-auto lg:mt-0 lg:w-[460px]">
           <MetricsSummary summary={data.summary} theme={theme} />
-        </div>
+        </div> */}
 
-        <div className="pointer-events-auto absolute top-1/2 right-4 flex -translate-y-1/2 flex-col items-center gap-3 rounded-md border border-stone-700/70 bg-stone-950/76 px-3 py-4 text-stone-200 shadow-lg backdrop-blur-xl lg:right-6">
-          <span className="text-xs tabular-nums">{zoomPercent}%</span>
+        <div
+          className={`w-12 pointer-events-auto absolute top-1/2 right-4 flex -translate-y-1/2 flex-col items-center gap-3 rounded-md border px-3 py-4 shadow-lg backdrop-blur-md lg:right-6 ${
+            theme === "dark"
+              ? "border-stone-700/55 bg-stone-950/52 text-stone-100 shadow-stone-950/20"
+              : "border-stone-300/55 bg-stone-50/58 text-stone-900 shadow-stone-300/20"
+          }`}
+        >
+          <span className="text-xs tabular-nums relative">{zoomPercent}%</span>
           <input
             aria-label="Zoom graph"
             className="h-36 w-2 cursor-pointer accent-stone-400 [writing-mode:vertical-lr]"
@@ -104,6 +117,7 @@ export function NetworkAnalysisPage() {
         <div className="pointer-events-auto absolute right-4 bottom-4 left-4 lg:right-6 lg:bottom-6 lg:left-auto lg:w-[420px]">
           <NodeDetailPanel
             node={selectedNode}
+            nodes={data.nodes}
             relationships={relationships}
             theme={theme}
           />

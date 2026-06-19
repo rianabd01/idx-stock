@@ -32,8 +32,8 @@ export function MetricsSummary({ summary, theme }: MetricsSummaryProps) {
         <div
           className={`min-w-0 rounded-md border p-3 shadow-md backdrop-blur-xl ${
             isDark
-              ? "border-stone-700/70 bg-stone-950/76 text-stone-100 shadow-stone-950/25"
-              : "border-stone-300/80 bg-stone-50/88 text-stone-900 shadow-stone-300/30"
+              ? "border-stone-700/50 bg-stone-950/46 text-stone-100 shadow-stone-950/15"
+              : "border-stone-300/50 bg-stone-50/52 text-stone-900 shadow-stone-300/15"
           }`}
           key={label}
         >

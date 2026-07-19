@@ -1,7 +1,7 @@
 # Graph Report - idx-stock  (2026-07-19)
 
 ## Corpus Check
-- 54 files · ~1,127,248 words
+- 54 files · ~1,127,324 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

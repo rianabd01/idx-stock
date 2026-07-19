@@ -1,7 +1,7 @@
 # Graph Report - idx-stock  (2026-07-19)
 
 ## Corpus Check
-- 54 files · ~1,127,324 words
+- 54 files · ~1,127,327 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `112d815c`
+- Built from commit: `11cc8d9d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

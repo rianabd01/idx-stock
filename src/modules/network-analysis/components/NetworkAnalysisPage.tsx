@@ -1,9 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SquareDashedKanban } from "@/components/animate-ui/icons/square-dashed-kanban";
 import type { GraphTheme } from "../helpers/graphStyles";
 import { useNetworkGraph, useNodeSearch, useSelectedNode } from "../hooks";
+import {
+  getNetworkSubgraph,
+  trackSourceVisit,
+} from "../services/networkAnalysisApi";
 import type { NetworkNode } from "../types";
 import { GraphToolbar } from "./GraphToolbar";
 import { NetworkGraph } from "./NetworkGraph";
@@ -13,8 +17,8 @@ export function NetworkAnalysisPage() {
   const [theme, setTheme] = useState<GraphTheme>("dark");
   const [relationshipDepth, setRelationshipDepth] = useState(1);
   const [zoomPercent, setZoomPercent] = useState(50);
-  const { data, error, isLoading } = useNetworkGraph();
-  const { query, results, setQuery } = useNodeSearch(data?.nodes);
+  const { data, error, isLoading, setData } = useNetworkGraph();
+  const { query, results, setQuery } = useNodeSearch();
   const { relationships, selectedNode, selectedNodeId, setSelectedNodeId } =
     useSelectedNode(data?.nodes, data?.edges, relationshipDepth);
 
@@ -36,6 +40,45 @@ export function NetworkAnalysisPage() {
   const handleToggleTheme = useCallback(() => {
     setTheme((currentTheme) => (currentTheme === "dark" ? "light" : "dark"));
   }, []);
+
+  useEffect(() => {
+    const source = new URLSearchParams(window.location.search)
+      .get("source")
+      ?.trim();
+
+    if (!source) {
+      return;
+    }
+
+    trackSourceVisit(
+      source,
+      window.location.pathname + window.location.search,
+    ).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadSelectedSubgraph() {
+      if (!selectedNodeId) {
+        return;
+      }
+
+      const subgraph = await getNetworkSubgraph(
+        selectedNodeId,
+        relationshipDepth,
+      );
+      if (isMounted) {
+        setData(subgraph);
+      }
+    }
+
+    loadSelectedSubgraph();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [relationshipDepth, selectedNodeId, setData]);
 
   const shellClass =
     theme === "dark"

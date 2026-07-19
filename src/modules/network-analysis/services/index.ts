@@ -1,1 +1,6 @@
-export { getNetworkGraph } from "./networkAnalysisApi";
+export {
+  getNetworkGraph,
+  getNetworkSubgraph,
+  searchNetworkNodes,
+  trackSourceVisit,
+} from "./networkAnalysisApi";

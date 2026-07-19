@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { searchNetworkNodes } from "../services/networkAnalysisApi";
 import type { NetworkNode } from "../types";
 
-export function useNodeSearch(nodes: NetworkNode[] = []) {
+export function useNodeSearch() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [results, setResults] = useState<NetworkNode[]>([]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
-      setDebouncedQuery(query.trim().toLowerCase());
+      setDebouncedQuery(query.trim());
     }, 250);
 
     return () => {
@@ -17,27 +19,33 @@ export function useNodeSearch(nodes: NetworkNode[] = []) {
     };
   }, [query]);
 
-  const results = useMemo(() => {
-    if (!debouncedQuery) {
-      return [];
+  useEffect(() => {
+    let isMounted = true;
+
+    async function search() {
+      if (!debouncedQuery) {
+        setResults([]);
+        return;
+      }
+
+      try {
+        const nodes = await searchNetworkNodes(debouncedQuery);
+        if (isMounted) {
+          setResults(nodes);
+        }
+      } catch {
+        if (isMounted) {
+          setResults([]);
+        }
+      }
     }
 
-    return nodes
-      .filter((node) => {
-        const searchableText = [
-          node.id,
-          node.label,
-          node.type,
-          ...Object.values(node.data),
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
+    search();
 
-        return searchableText.includes(debouncedQuery);
-      })
-      .slice(0, 8);
-  }, [debouncedQuery, nodes]);
+    return () => {
+      isMounted = false;
+    };
+  }, [debouncedQuery]);
 
   return {
     debouncedQuery,

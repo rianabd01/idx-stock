@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, RotateCcw } from "lucide-react";
+import { AlertCircle, ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useNewsFeed } from "../hooks/useNewsFeed";
 import type { ImpactedTicker, NewsArticle, NewsFilterState } from "../types";
@@ -22,10 +22,21 @@ export function NewsPage({
     sentiment: "all",
     sector: "all",
     selectedTicker: null,
+    datePreset: "all",
+    dateFrom: null,
+    dateTo: null,
   });
 
-  const { articles, sectors, total, isLoading, isSearching } =
-    useNewsFeed(filter);
+  const {
+    articles,
+    sectors,
+    total,
+    hasMore,
+    isLoading,
+    isSearching,
+    isLoadingMore,
+    loadMore,
+  } = useNewsFeed(filter);
 
   const [activeModal, setActiveModal] = useState<{
     ticker: ImpactedTicker;
@@ -38,6 +49,9 @@ export function NewsPage({
       sentiment: "all",
       sector: "all",
       selectedTicker: null,
+      datePreset: "all",
+      dateFrom: null,
+      dateTo: null,
     });
   };
 
@@ -83,6 +97,53 @@ export function NewsPage({
                 theme={theme}
               />
             ))}
+
+            {/* Load More Button (Lihat Konten Lainnya) */}
+            {hasMore && (
+              <div className="flex flex-col items-center justify-center pt-6 pb-2">
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={isLoadingMore}
+                  className={`flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-bold rounded border transition-all cursor-pointer shadow-xs ${
+                    theme === "dark"
+                      ? "border-stone-800 bg-stone-900 text-stone-200 hover:border-red-500/50 hover:bg-stone-850 hover:text-red-300"
+                      : "border-stone-300 bg-white text-stone-900 hover:border-red-300 hover:bg-red-50/50 hover:text-red-700"
+                  } ${isLoadingMore ? "opacity-60 cursor-not-allowed" : ""}`}
+                >
+                  {isLoadingMore ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-red-500" />
+                      <span>Memuat konten...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Lihat Konten Lainnya</span>
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </>
+                  )}
+                </button>
+                <span
+                  className={`mt-2 text-[11px] font-mono ${
+                    theme === "dark" ? "text-stone-500" : "text-stone-400"
+                  }`}
+                >
+                  Menampilkan {articles.length} dari {total} berita
+                </span>
+              </div>
+            )}
+
+            {!hasMore && articles.length > 0 && total > 0 && (
+              <div className="flex items-center justify-center pt-6 pb-2">
+                <span
+                  className={`text-[11px] font-mono ${
+                    theme === "dark" ? "text-stone-600" : "text-stone-400"
+                  }`}
+                >
+                  Semua berita telah dimuat ({total} berita)
+                </span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center gap-2.5 py-16 text-center">

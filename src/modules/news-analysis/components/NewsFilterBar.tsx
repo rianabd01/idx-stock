@@ -1,7 +1,7 @@
 "use client";
 
-import { RotateCcw, Search, X } from "lucide-react";
-import type { NewsFilterState } from "../types";
+import { Calendar, RotateCcw, Search, X } from "lucide-react";
+import type { DatePresetType, NewsFilterState } from "../types";
 
 interface NewsFilterBarProps {
   filter: NewsFilterState;
@@ -11,6 +11,13 @@ interface NewsFilterBarProps {
   totalArticlesCount: number;
   availableSectors: string[];
   theme?: "dark" | "light";
+}
+
+function getISODateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export function NewsFilterBar({
@@ -25,17 +32,71 @@ export function NewsFilterBar({
     filter.query !== "" ||
     filter.sector !== "all" ||
     filter.sentiment !== "all" ||
-    filter.selectedTicker !== null;
+    filter.selectedTicker !== null ||
+    filter.datePreset !== "all" ||
+    filter.dateFrom !== null ||
+    filter.dateTo !== null;
 
   const searchInputStyle = isDark
     ? "border-stone-800 bg-stone-900/60 text-stone-100 placeholder-stone-500 focus:border-stone-600 focus:bg-stone-900"
     : "border-stone-300 bg-stone-100/80 text-stone-900 placeholder-stone-400 focus:border-stone-400 focus:bg-white";
 
+  const dateInputStyle = isDark
+    ? "border-stone-800 bg-stone-900 text-stone-200 focus:border-stone-600"
+    : "border-stone-300 bg-white text-stone-900 focus:border-stone-400";
+
   const dividerBorder = isDark ? "border-stone-800/60" : "border-stone-200";
+
+  const handleSelectDatePreset = (preset: DatePresetType) => {
+    if (preset === "all") {
+      onChangeFilter((prev) => ({
+        ...prev,
+        datePreset: "all",
+        dateFrom: null,
+        dateTo: null,
+      }));
+      return;
+    }
+
+    const now = new Date();
+    const todayStr = getISODateString(now);
+
+    if (preset === "today") {
+      onChangeFilter((prev) => ({
+        ...prev,
+        datePreset: "today",
+        dateFrom: todayStr,
+        dateTo: todayStr,
+      }));
+    } else if (preset === "7d") {
+      const past = new Date();
+      past.setDate(now.getDate() - 7);
+      onChangeFilter((prev) => ({
+        ...prev,
+        datePreset: "7d",
+        dateFrom: getISODateString(past),
+        dateTo: todayStr,
+      }));
+    } else if (preset === "30d") {
+      const past = new Date();
+      past.setDate(now.getDate() - 30);
+      onChangeFilter((prev) => ({
+        ...prev,
+        datePreset: "30d",
+        dateFrom: getISODateString(past),
+        dateTo: todayStr,
+      }));
+    } else if (preset === "custom") {
+      onChangeFilter((prev) => ({
+        ...prev,
+        datePreset: "custom",
+      }));
+    }
+  };
 
   return (
     <div className={`flex flex-col gap-3 pb-3 border-b ${dividerBorder}`}>
-      {/* Search Input */}
+      {/* 1. Search Input */}
       <div className="relative w-full">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400" />
         <input
@@ -58,7 +119,7 @@ export function NewsFilterBar({
         )}
       </div>
 
-      {/* Selected Ticker Chip (if active) */}
+      {/* 2. Active Ticker Chip (if filtered by specific ticker) */}
       {filter.selectedTicker && (
         <div className="flex items-center gap-2 text-xs">
           <span className="text-stone-400">Filter Ticker:</span>
@@ -83,7 +144,130 @@ export function NewsFilterBar({
         </div>
       )}
 
-      {/* Real Sector Tabs (from Database) & Reset - Horizontally Scrollable on Mobile */}
+      {/* 3. Date Filters & Presets */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 max-w-full">
+          <div className="flex items-center gap-1 mr-1 text-stone-400 text-xs shrink-0">
+            <Calendar className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline text-[11px] font-medium">
+              Tanggal:
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSelectDatePreset("all")}
+            className={`cursor-pointer px-2.5 py-1 text-xs transition-colors shrink-0 ${
+              filter.datePreset === "all"
+                ? isDark
+                  ? "font-bold text-stone-100"
+                  : "font-bold text-stone-950"
+                : isDark
+                  ? "text-stone-400 hover:text-stone-200"
+                  : "text-stone-500 hover:text-stone-900"
+            }`}
+          >
+            Semua
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectDatePreset("today")}
+            className={`cursor-pointer px-2.5 py-1 text-xs transition-colors shrink-0 ${
+              filter.datePreset === "today"
+                ? isDark
+                  ? "font-bold text-stone-100"
+                  : "font-bold text-stone-950"
+                : isDark
+                  ? "text-stone-400 hover:text-stone-200"
+                  : "text-stone-500 hover:text-stone-900"
+            }`}
+          >
+            Hari Ini
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectDatePreset("7d")}
+            className={`cursor-pointer px-2.5 py-1 text-xs transition-colors shrink-0 ${
+              filter.datePreset === "7d"
+                ? isDark
+                  ? "font-bold text-stone-100"
+                  : "font-bold text-stone-950"
+                : isDark
+                  ? "text-stone-400 hover:text-stone-200"
+                  : "text-stone-500 hover:text-stone-900"
+            }`}
+          >
+            7 Hari
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectDatePreset("30d")}
+            className={`cursor-pointer px-2.5 py-1 text-xs transition-colors shrink-0 ${
+              filter.datePreset === "30d"
+                ? isDark
+                  ? "font-bold text-stone-100"
+                  : "font-bold text-stone-950"
+                : isDark
+                  ? "text-stone-400 hover:text-stone-200"
+                  : "text-stone-500 hover:text-stone-900"
+            }`}
+          >
+            30 Hari
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectDatePreset("custom")}
+            className={`cursor-pointer px-2.5 py-1 text-xs transition-colors shrink-0 ${
+              filter.datePreset === "custom"
+                ? isDark
+                  ? "font-bold text-stone-100"
+                  : "font-bold text-stone-950"
+                : isDark
+                  ? "text-stone-400 hover:text-stone-200"
+                  : "text-stone-500 hover:text-stone-900"
+            }`}
+          >
+            Kustom
+          </button>
+        </div>
+
+        {/* Custom Date Range Pickers (if preset is 'custom') */}
+        {filter.datePreset === "custom" && (
+          <div className="flex items-center gap-1.5 text-xs">
+            <input
+              type="date"
+              value={filter.dateFrom || ""}
+              onChange={(e) =>
+                onChangeFilter((prev) => ({
+                  ...prev,
+                  dateFrom: e.target.value || null,
+                }))
+              }
+              title="Tanggal Mulai"
+              className={`rounded border px-2 py-1 text-xs outline-none transition-colors cursor-pointer ${dateInputStyle}`}
+            />
+            <span className="text-stone-400 text-xs">-</span>
+            <input
+              type="date"
+              value={filter.dateTo || ""}
+              onChange={(e) =>
+                onChangeFilter((prev) => ({
+                  ...prev,
+                  dateTo: e.target.value || null,
+                }))
+              }
+              title="Tanggal Akhir"
+              className={`rounded border px-2 py-1 text-xs outline-none transition-colors cursor-pointer ${dateInputStyle}`}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* 4. Real Sector Tabs (from Database) & Reset Button */}
       <div className="flex items-center justify-between gap-2 max-w-full">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 max-w-full">
           <button

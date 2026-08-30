@@ -7,11 +7,18 @@ export interface NewsFeedParams {
   ticker?: string;
   sentiment?: string;
   sector?: string;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  limit?: number;
+  offset?: number;
 }
 
 export interface NewsFeedResponse {
   ok: boolean;
   total: number;
+  limit?: number;
+  offset?: number;
+  has_more?: boolean;
   sectors: string[];
   articles: NewsArticle[];
 }
@@ -23,6 +30,7 @@ export async function fetchNewsFeed(
   articles: NewsArticle[];
   sectors: string[];
   total: number;
+  hasMore: boolean;
 }> {
   try {
     const queryParams = new URLSearchParams();
@@ -37,6 +45,18 @@ export async function fetchNewsFeed(
     }
     if (params.sector && params.sector !== "all") {
       queryParams.set("sector", params.sector);
+    }
+    if (params.dateFrom?.trim()) {
+      queryParams.set("date_from", params.dateFrom.trim());
+    }
+    if (params.dateTo?.trim()) {
+      queryParams.set("date_to", params.dateTo.trim());
+    }
+    if (params.limit !== undefined) {
+      queryParams.set("limit", String(params.limit));
+    }
+    if (params.offset !== undefined) {
+      queryParams.set("offset", String(params.offset));
     }
 
     const queryString = queryParams.toString();
@@ -57,10 +77,18 @@ export async function fetchNewsFeed(
     const data = (await response.json()) as NewsFeedResponse;
 
     if (data?.articles) {
+      const total = data.total ?? data.articles.length;
+      const offset = params.offset ?? 0;
+      const hasMore =
+        typeof data.has_more === "boolean"
+          ? data.has_more
+          : offset + data.articles.length < total;
+
       return {
         articles: data.articles,
         sectors: data.sectors ?? [],
-        total: data.total ?? data.articles.length,
+        total,
+        hasMore,
       };
     }
   } catch (err: unknown) {
@@ -73,5 +101,6 @@ export async function fetchNewsFeed(
     articles: [],
     sectors: [],
     total: 0,
+    hasMore: false,
   };
 }

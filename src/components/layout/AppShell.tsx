@@ -360,11 +360,11 @@ export function AppShell({
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <Moon className="h-3.5 w-3.5 text-red-400" />
+                      <Moon className="h-3.5 w-3.5 text-red-500" />
                       <span>Gelap (Dark)</span>
                     </div>
                     {themeMode === "dark" && (
-                      <Check className="h-3.5 w-3.5 text-red-400" />
+                      <Check className="h-3.5 w-3.5 text-red-500" />
                     )}
                   </button>
 
@@ -380,7 +380,7 @@ export function AppShell({
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <Laptop className="h-3.5 w-3.5 text-stone-400" />
+                      <Laptop className="h-3.5 w-3.5 text-red-500" />
                       <span>Sistem (Ikuti OS)</span>
                     </div>
                     {themeMode === "system" && (

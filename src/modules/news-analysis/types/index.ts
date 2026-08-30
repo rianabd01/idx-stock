@@ -26,9 +26,14 @@ export type NewsArticle = {
   impactedTickers: ImpactedTicker[];
 };
 
+export type DatePresetType = "all" | "today" | "7d" | "30d" | "custom";
+
 export type NewsFilterState = {
   query: string;
   sentiment: SentimentType | "all";
   sector: string;
   selectedTicker: string | null;
+  datePreset: DatePresetType;
+  dateFrom: string | null;
+  dateTo: string | null;
 };

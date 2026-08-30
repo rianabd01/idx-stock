@@ -137,7 +137,7 @@ export function PasswordModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] sm:pt-[16vh] bg-black/60 p-4 backdrop-blur-xs overflow-y-auto"
     >
       <button
         type="button"
@@ -147,7 +147,7 @@ export function PasswordModal({
       />
 
       <div
-        className={`relative z-10 w-full max-w-sm border p-6 transition-all ${modalBg}`}
+        className={`relative z-10 w-full max-w-sm border p-6 transition-all duration-200 ${modalBg}`}
       >
         {/* Header */}
         <div className="flex items-start justify-between border-b border-inherit pb-3">

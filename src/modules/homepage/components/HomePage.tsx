@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, GitFork, Newspaper } from "lucide-react";
+import { ArrowRight, Newspaper } from "lucide-react";
 
 interface HomePageProps {
   onNavigateTab: (tab: "news" | "network") => void;
@@ -18,10 +18,6 @@ export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
   const primaryBtn = isDark
     ? "bg-stone-100 text-stone-950 hover:bg-stone-200"
     : "bg-stone-950 text-stone-100 hover:bg-stone-800";
-
-  const secondaryBtn = isDark
-    ? "border border-stone-800 text-stone-300 hover:border-stone-700 hover:text-stone-100"
-    : "border border-stone-300 text-stone-700 hover:border-stone-400 hover:text-stone-950";
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col px-4 sm:px-6 md:px-8 py-6 md:py-8">
@@ -47,9 +43,8 @@ export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
       >
         Platform riset independen untuk investor dan analis pasar modal
         Indonesia. Menghubungkan setiap keterbukaan informasi dan berita
-        keuangan langsung ke analisis dampak emiten, serta
-        analisis jejaring kepemilikan saham dan konglomerasi bisnis di
-        Bursa Efek Indonesia (BEI).
+        keuangan langsung ke analisis dampak emiten, serta analisis jejaring
+        kepemilikan saham dan konglomerasi bisnis di Bursa Efek Indonesia (BEI).
       </p>
 
       {/* 4. Action Buttons */}
@@ -63,8 +58,6 @@ export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
           <span>Mulai Baca Berita</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
-
-    
       </div>
 
       {/* 5. Core Pillars Section (Minimalist Editorial Grid) */}

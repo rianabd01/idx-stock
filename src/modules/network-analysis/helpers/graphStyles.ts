@@ -52,7 +52,7 @@ export function getGraphStyles(theme: GraphTheme): StylesheetJson {
     {
       selector: ".selected",
       style: {
-        "border-color": "#d6a15d",
+        "border-color": "#ef4444",
         "border-width": 4,
       },
     },

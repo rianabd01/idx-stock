@@ -1,24 +1,133 @@
-import type { NetworkGraphResponse, NetworkNode } from "../types";
+import type {
+  NetworkFetchProgress,
+  NetworkGraphResponse,
+  NetworkNode,
+} from "../types";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/backend-api";
 const SOURCE_TRACKING_TTL_MS = 10 * 60 * 1000;
 
-export async function getNetworkGraph(): Promise<NetworkGraphResponse> {
-  const response = await fetch(`${API_BASE_URL}/network-analysis`);
+function getAuthHeaders(token?: string): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function fetchWithProgress<T>(
+  url: string,
+  onProgress?: (progress: NetworkFetchProgress) => void,
+  token?: string,
+): Promise<T> {
+  const headers = getAuthHeaders(token);
+  const response = await fetch(url, {
+    headers,
+    credentials: "include",
+  });
 
   if (!response.ok) {
-    throw new Error("Failed to load network graph.");
+    throw new Error(`Failed to fetch from ${url}. Status: ${response.status}`);
   }
 
-  return response.json();
+  const contentLengthHeader = response.headers.get("content-length");
+  const totalBytes = contentLengthHeader
+    ? Number.parseInt(contentLengthHeader, 10)
+    : null;
+  let receivedBytes = 0;
+
+  // Initial progress update
+  onProgress?.({
+    receivedBytes: 0,
+    totalBytes,
+    percent: totalBytes ? 0 : null,
+    stage: "downloading",
+  });
+
+  if (!response.body) {
+    const json = await response.json();
+    onProgress?.({
+      receivedBytes: totalBytes ?? 0,
+      totalBytes,
+      percent: 100,
+      stage: "processing",
+    });
+    return json as T;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let lastReportTime = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+
+    if (value) {
+      chunks.push(value);
+      receivedBytes += value.length;
+      const percent =
+        totalBytes && totalBytes > 0
+          ? Math.min(100, Math.round((receivedBytes / totalBytes) * 100))
+          : null;
+
+      const now = performance.now();
+      // Yield to browser event loop so React gets to paint intermediate progress
+      if (now - lastReportTime >= 16) {
+        lastReportTime = now;
+        onProgress?.({
+          receivedBytes,
+          totalBytes,
+          percent,
+          stage: "downloading",
+        });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
+  }
+
+  // Finished downloading stream, entering JSON parse & topology processing stage
+  onProgress?.({
+    receivedBytes,
+    totalBytes: totalBytes ?? receivedBytes,
+    percent: 100,
+    stage: "processing",
+  });
+
+  // Brief yield so the UI paints the 100% / processing transition before CPU-heavy parsing & layout
+  await new Promise((resolve) => setTimeout(resolve, 60));
+
+  const allChunks = new Uint8Array(receivedBytes);
+  let position = 0;
+  for (const chunk of chunks) {
+    allChunks.set(chunk, position);
+    position += chunk.length;
+  }
+
+  const text = new TextDecoder("utf-8").decode(allChunks);
+  return JSON.parse(text) as T;
+}
+
+export async function getNetworkGraph(
+  onProgress?: (progress: NetworkFetchProgress) => void,
+  token?: string,
+): Promise<NetworkGraphResponse> {
+  return fetchWithProgress<NetworkGraphResponse>(
+    `${API_BASE_URL}/network-analysis`,
+    onProgress,
+    token,
+  );
 }
 
 export async function searchNetworkNodes(
   query: string,
+  token?: string,
 ): Promise<NetworkNode[]> {
+  const headers = getAuthHeaders(token);
   const response = await fetch(
     `${API_BASE_URL}/network-analysis/search?q=${encodeURIComponent(query)}`,
+    {
+      headers,
+      credentials: "include",
+    },
   );
 
   if (!response.ok) {
@@ -48,26 +157,35 @@ export async function trackSourceVisit(
 
   const response = await fetch(`${API_BASE_URL}/analytics/source`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ source, visitor_id: visitorId, path }),
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify({
+      source,
+      path,
+      visitor_id: visitorId,
+    }),
   });
 
-  if (response.ok) {
-    window.localStorage.setItem(trackedKey, String(Date.now()));
+  if (!response.ok) {
+    throw new Error("Failed to track source visit.");
   }
+
+  window.localStorage.setItem(trackedKey, String(Date.now()));
 }
 
 export async function getNetworkSubgraph(
   nodeId: string,
-  depth: number,
+  depth = 1,
+  onProgress?: (progress: NetworkFetchProgress) => void,
+  token?: string,
 ): Promise<NetworkGraphResponse> {
-  const response = await fetch(
-    `${API_BASE_URL}/network-analysis/nodes/${encodeURIComponent(nodeId)}?depth=${depth}`,
+  return fetchWithProgress<NetworkGraphResponse>(
+    `${API_BASE_URL}/network-analysis/nodes/${encodeURIComponent(
+      nodeId,
+    )}?depth=${depth}`,
+    onProgress,
+    token,
   );
-
-  if (!response.ok) {
-    throw new Error("Failed to load network subgraph.");
-  }
-
-  return response.json();
 }

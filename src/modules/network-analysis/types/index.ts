@@ -48,3 +48,10 @@ export type NetworkGraphResponse = {
   edges: NetworkEdge[];
   summary: NetworkSummary;
 };
+
+export type NetworkFetchProgress = {
+  receivedBytes: number;
+  totalBytes: number | null;
+  percent: number | null;
+  stage: "downloading" | "processing";
+};

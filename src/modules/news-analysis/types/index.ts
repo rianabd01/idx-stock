@@ -1,0 +1,34 @@
+export type SentimentType = "bullish" | "bearish" | "neutral";
+
+export type ImpactedTicker = {
+  ticker: string;
+  name: string;
+  sector?: string;
+  subsector?: string;
+  sentiment: SentimentType;
+  confidence?: number;
+  impactReason: string;
+  source?: string;
+  hasNetworkNode?: boolean;
+};
+
+export type NewsArticle = {
+  id: string;
+  title: string;
+  summary: string;
+  content: string;
+  source: string;
+  url?: string;
+  sourceUrl?: string;
+  publishedAt: string;
+  relevance?: string;
+  overallSentiment: SentimentType;
+  impactedTickers: ImpactedTicker[];
+};
+
+export type NewsFilterState = {
+  query: string;
+  sentiment: SentimentType | "all";
+  sector: string;
+  selectedTicker: string | null;
+};

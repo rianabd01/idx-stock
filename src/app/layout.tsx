@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { Inter, Sora } from "next/font/google";
+import { Ubuntu } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-
-const sora = Sora({
-  variable: "--font-sora",
+const ubuntu = Ubuntu({
+  weight: ["300", "400", "500", "700"],
   subsets: ["latin"],
+  variable: "--font-ubuntu",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "IDX STOCK WATCH",
-  description: "Network analysis pemilik saham IDX",
+  title: "IDX Stock Intelligence & Network Analysis",
+  description:
+    "Platform intelijen pasar saham IDX: Analisis Berita & Dampak Ticker, Struktur Kepemilikan, dan Network Analysis",
 };
 
 export default function RootLayout({
@@ -22,16 +23,12 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={cn(
-        "h-full",
-        "antialiased",
-        sora.variable,
-        "font-sans",
-        inter.variable,
-      )}
+      lang="id"
+      className={cn("h-full", "antialiased", ubuntu.variable, "font-sans")}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col font-sans antialiased">
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
+import { Lock, LogIn, Minus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { SquareDashedKanban } from "@/components/animate-ui/icons/square-dashed-kanban";
 import type { GraphTheme } from "../helpers/graphStyles";
 import { useNetworkGraph, useNodeSearch, useSelectedNode } from "../hooks";
 import {
@@ -13,11 +13,27 @@ import { GraphToolbar } from "./GraphToolbar";
 import { NetworkGraph } from "./NetworkGraph";
 import { NodeDetailPanel } from "./NodeDetailPanel";
 
-export function NetworkAnalysisPage() {
-  const [theme, setTheme] = useState<GraphTheme>("dark");
+interface NetworkAnalysisPageProps {
+  initialNodeId?: string | null;
+  theme?: GraphTheme;
+  isLoggedIn?: boolean;
+  userToken?: string;
+  onOpenLogin?: () => void;
+}
+
+export function NetworkAnalysisPage({
+  initialNodeId,
+  theme = "dark",
+  isLoggedIn = true,
+  userToken,
+  onOpenLogin = () => {},
+}: NetworkAnalysisPageProps = {}) {
   const [relationshipDepth, setRelationshipDepth] = useState(1);
   const [zoomPercent, setZoomPercent] = useState(50);
-  const { data, error, isLoading, setData } = useNetworkGraph();
+  const { data, error, isLoading, progress, setData } = useNetworkGraph({
+    enabled: isLoggedIn,
+    token: userToken,
+  });
   const { query, results, setQuery } = useNodeSearch();
   const { relationships, selectedNode, selectedNodeId, setSelectedNodeId } =
     useSelectedNode(data?.nodes, data?.edges, relationshipDepth);
@@ -37,9 +53,26 @@ export function NetworkAnalysisPage() {
     [setQuery, setSelectedNodeId],
   );
 
-  const handleToggleTheme = useCallback(() => {
-    setTheme((currentTheme) => (currentTheme === "dark" ? "light" : "dark"));
-  }, []);
+  // If an initialNodeId is passed from outside (e.g. from NewsCard ticker click), resolve and select it
+  useEffect(() => {
+    if (!initialNodeId || !data?.nodes?.length) {
+      return;
+    }
+
+    const clean = initialNodeId.toUpperCase().trim();
+    const matched = data.nodes.find(
+      (n) =>
+        n.id.toUpperCase() === clean ||
+        n.id.toUpperCase() === `COMPANY:${clean}` ||
+        n.label.toUpperCase() === clean,
+    );
+
+    if (matched) {
+      setSelectedNodeId(matched.id);
+    } else {
+      setSelectedNodeId(initialNodeId);
+    }
+  }, [initialNodeId, data?.nodes, setSelectedNodeId]);
 
   useEffect(() => {
     const source = new URLSearchParams(window.location.search)
@@ -64,12 +97,19 @@ export function NetworkAnalysisPage() {
         return;
       }
 
-      const subgraph = await getNetworkSubgraph(
-        selectedNodeId,
-        relationshipDepth,
-      );
-      if (isMounted) {
-        setData(subgraph);
+      try {
+        const subgraph = await getNetworkSubgraph(
+          selectedNodeId,
+          relationshipDepth,
+          undefined,
+          userToken,
+        );
+
+        if (isMounted) {
+          setData(subgraph);
+        }
+      } catch {
+        // Fall back to original data if subgraph fails
       }
     }
 
@@ -78,34 +118,118 @@ export function NetworkAnalysisPage() {
     return () => {
       isMounted = false;
     };
-  }, [relationshipDepth, selectedNodeId, setData]);
+  }, [relationshipDepth, selectedNodeId, setData, userToken]);
 
-  const shellClass =
-    theme === "dark"
-      ? "bg-stone-950 text-stone-100"
-      : "bg-stone-100 text-stone-900";
+  const isDark = theme === "dark";
+  const shellClass = isDark
+    ? "bg-stone-950 text-stone-100"
+    : "bg-white text-stone-900";
 
-  if (isLoading) {
+  const controlWidgetBg = isDark
+    ? "border-stone-800 bg-stone-950/90 text-stone-100 shadow-xl backdrop-blur-md"
+    : "border-stone-200 bg-white/95 text-stone-900 shadow-xl backdrop-blur-md";
+
+  // 1. Gated / Locked State if user is not logged in
+  if (!isLoggedIn) {
     return (
       <main
-        className={`grid min-h-screen place-items-center p-6 ${shellClass}`}
+        className={`flex h-[calc(100dvh-3.25rem)] w-full flex-col items-center justify-center p-6 text-center overflow-hidden ${shellClass}`}
       >
-        <div className="flex flex-col items-center gap-3">
-          <SquareDashedKanban animate loop size={42} />
-          {/* <p className="text-sm text-stone-400">Memuat graph...</p> */}
+        <div className="flex max-w-sm flex-col items-center gap-3">
+          <div
+            className={`flex h-11 w-11 items-center justify-center rounded-full border ${
+              isDark
+                ? "border-stone-800 bg-stone-900 text-red-400"
+                : "border-stone-200 bg-stone-100 text-stone-700"
+            }`}
+          >
+            <Lock className="h-5 w-5" />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-bold tracking-tight">
+              Eksplorasi Network Graph Terkunci
+            </h2>
+            <p
+              className={`text-xs leading-relaxed ${
+                isDark ? "text-stone-400" : "text-stone-500"
+              }`}
+            >
+              Silakan masuk terlebih dahulu untuk mengakses visualisasi jejaring
+              kepemilikan saham IDX.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenLogin}
+            className={`mt-2 flex items-center justify-center gap-2 py-2 px-5 text-xs font-bold transition-all cursor-pointer ${
+              isDark
+                ? "bg-red-600 text-white hover:bg-red-500 shadow-xs"
+                : "bg-red-600 text-white hover:bg-red-700 shadow-xs"
+            }`}
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            <span>Masuk</span>
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  // 2. Loading State
+  if (isLoading) {
+    const percent = progress?.percent ?? 0;
+
+    return (
+      <main
+        className={`grid h-full min-h-[calc(100dvh-3.25rem)] w-full place-items-center p-6 overflow-hidden ${shellClass}`}
+      >
+        <div className="flex flex-col items-center gap-3.5 w-full max-w-xs px-4">
+          {/* <SquareDashedKanban animate loop size={38} /> */}
+
+          <div className="flex flex-col items-center gap-2 text-center w-full">
+            <span className="text-xs font-semibold tracking-wide">
+              Memuat...
+            </span>
+
+            {/* Real Progress Bar */}
+            <div
+              className={`h-1.5 w-full overflow-hidden rounded-full ${
+                isDark ? "bg-stone-800" : "bg-stone-200"
+              }`}
+            >
+              <div
+                className="h-full bg-red-600 transition-all duration-100 ease-out"
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+
+            {/* Percentage Only */}
+            <span className="text-xs font-mono font-bold text-red-500">
+              {percent}%
+            </span>
+          </div>
         </div>
       </main>
     );
   }
 
   if (error || !data) {
-    return <main className={`min-h-screen p-6 ${shellClass}`}>{error}</main>;
+    return (
+      <main
+        className={`h-full min-h-[calc(100dvh-3.25rem)] w-full p-6 overflow-hidden ${shellClass}`}
+      >
+        {error}
+      </main>
+    );
   }
 
   return (
-    <main
-      className={`relative h-screen w-screen overflow-hidden ${shellClass}`}
+    <div
+      className={`relative h-[calc(100dvh-3.25rem)] w-full overflow-hidden select-none ${shellClass}`}
     >
+      {/* 1. Cytoscape Graph Canvas */}
       <div className="absolute inset-0">
         <NetworkGraph
           edges={data.edges}
@@ -119,53 +243,84 @@ export function NetworkAnalysisPage() {
         />
       </div>
 
-      <div className="pointer-events-none absolute inset-0 z-10 p-4 lg:p-6">
-        <div className="pointer-events-auto relative w-full max-w-md">
-          <GraphToolbar
-            onChangeQuery={setQuery}
-            onChangeRelationshipDepth={setRelationshipDepth}
-            onSelectNode={handleSelectSearchResult}
-            onToggleTheme={handleToggleTheme}
-            query={query}
-            relationshipDepth={relationshipDepth}
-            results={results}
-            theme={theme}
-            versions={data.versions}
-          />
-        </div>
-        {/* 
-        <div className="pointer-events-auto absolute top-4 right-4 left-4 mt-[220px] lg:top-6 lg:right-6 lg:left-auto lg:mt-0 lg:w-[460px]">
-          <MetricsSummary summary={data.summary} theme={theme} />
-        </div> */}
+      {/* 2. Independent Floating Overlays - Mobile Max Width & Tablet/Desktop Positioned */}
 
-        <div
-          className={`w-12 pointer-events-auto absolute top-1/2 right-4 flex -translate-y-1/2 flex-col items-center gap-3 rounded-md border px-3 py-4 shadow-lg backdrop-blur-md lg:right-6 ${
-            theme === "dark"
-              ? "border-stone-700/55 bg-stone-950/52 text-stone-100 shadow-stone-950/20"
-              : "border-stone-300/55 bg-stone-50/58 text-stone-900 shadow-stone-300/20"
+      {/* A. Top Search & Relationship Depth Toolbar */}
+      <div className="absolute top-4 inset-x-4 sm:inset-x-auto sm:left-6 sm:top-6 md:left-8 md:top-8 z-20 pointer-events-auto sm:w-88 max-w-full">
+        <GraphToolbar
+          onChangeQuery={setQuery}
+          onChangeRelationshipDepth={setRelationshipDepth}
+          onSelectNode={handleSelectSearchResult}
+          query={query}
+          relationshipDepth={relationshipDepth}
+          results={results}
+          theme={theme}
+          versions={data.versions}
+        />
+      </div>
+
+      {/* B. Stable Fixed Zoom Controls (Hidden on mobile touch devices, shown on sm+) */}
+      <div
+        className={`hidden sm:flex absolute bottom-6 left-6 md:bottom-8 md:left-8 z-20 pointer-events-auto items-center gap-1.5 rounded-lg border p-1.5 ${controlWidgetBg}`}
+      >
+        <button
+          type="button"
+          title="Perkecil (Zoom Out)"
+          onClick={() => setZoomPercent((prev) => Math.max(0, prev - 10))}
+          className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
+            isDark
+              ? "hover:bg-stone-900 text-stone-300"
+              : "hover:bg-stone-100 text-stone-700"
           }`}
         >
-          <span className="text-xs tabular-nums relative">{zoomPercent}%</span>
-          <input
-            aria-label="Zoom graph"
-            className="h-36 w-2 cursor-pointer accent-stone-400 [writing-mode:vertical-lr]"
-            max={100}
-            min={0}
-            onChange={(event) => setZoomPercent(Number(event.target.value))}
-            type="range"
-            value={zoomPercent}
-          />
-        </div>
+          <Minus className="h-3.5 w-3.5" />
+        </button>
 
-        <div className="pointer-events-auto absolute right-4 bottom-4 left-4 lg:right-6 lg:bottom-6 lg:left-auto lg:w-[420px]">
+        <span className="w-11 text-center font-mono text-xs font-bold tabular-nums">
+          {zoomPercent}%
+        </span>
+
+        <button
+          type="button"
+          title="Perbesar (Zoom In)"
+          onClick={() => setZoomPercent((prev) => Math.min(100, prev + 10))}
+          className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
+            isDark
+              ? "hover:bg-stone-900 text-stone-300"
+              : "hover:bg-stone-100 text-stone-700"
+          }`}
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+
+        <div className="h-4 w-px bg-stone-300 dark:bg-stone-800 mx-0.5" />
+
+        <button
+          type="button"
+          title="Reset Zoom (50%)"
+          onClick={() => setZoomPercent(50)}
+          className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
+            isDark
+              ? "hover:bg-stone-900 text-stone-300"
+              : "hover:bg-stone-100 text-stone-700"
+          }`}
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      {/* C. Node Detail Panel - Mobile Max-Width Bottom Sheet & Desktop Right Drawer */}
+      {selectedNode && (
+        <div className="absolute bottom-4 inset-x-4 sm:inset-x-auto sm:right-6 sm:bottom-6 md:right-8 md:bottom-8 z-30 pointer-events-auto sm:w-96 max-w-full">
           <NodeDetailPanel
             node={selectedNode}
             nodes={data.nodes}
+            onClose={() => setSelectedNodeId(null)}
             relationships={relationships}
             theme={theme}
           />
         </div>
-      </div>
-    </main>
+      )}
+    </div>
   );
 }

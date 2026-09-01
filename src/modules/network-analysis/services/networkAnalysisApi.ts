@@ -26,7 +26,10 @@ async function fetchWithProgress<T>(
     throw new Error(`Failed to fetch from ${url}. Status: ${response.status}`);
   }
 
-  const contentLengthHeader = response.headers.get("content-length");
+  const contentLengthHeader =
+    response.headers.get("x-payload-bytes") ||
+    response.headers.get("x-content-length") ||
+    response.headers.get("content-length");
   const totalBytes = contentLengthHeader
     ? Number.parseInt(contentLengthHeader, 10)
     : null;
@@ -36,7 +39,7 @@ async function fetchWithProgress<T>(
   onProgress?.({
     receivedBytes: 0,
     totalBytes,
-    percent: totalBytes ? 0 : null,
+    percent: 0,
     stage: "downloading",
   });
 
@@ -64,10 +67,21 @@ async function fetchWithProgress<T>(
     if (value) {
       chunks.push(value);
       receivedBytes += value.length;
-      const percent =
-        totalBytes && totalBytes > 0
-          ? Math.min(100, Math.round((receivedBytes / totalBytes) * 100))
-          : null;
+      let percent: number;
+      if (totalBytes && totalBytes > 0) {
+        percent = Math.min(99, Math.round((receivedBytes / totalBytes) * 100));
+      } else {
+        // Fallback for Cloudflare / chunked streams where Content-Length is omitted:
+        // Provides smooth dynamic progressive percentage based on received chunks
+        const estimatedBase = 650000;
+        percent = Math.min(
+          95,
+          Math.max(
+            8,
+            Math.round(95 * (1 - Math.exp(-receivedBytes / estimatedBase))),
+          ),
+        );
+      }
 
       const now = performance.now();
       // Yield to browser event loop so React gets to paint intermediate progress
@@ -93,7 +107,7 @@ async function fetchWithProgress<T>(
   });
 
   // Brief yield so the UI paints the 100% / processing transition before CPU-heavy parsing & layout
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  await new Promise((resolve) => setTimeout(resolve, 80));
 
   const allChunks = new Uint8Array(receivedBytes);
   let position = 0;

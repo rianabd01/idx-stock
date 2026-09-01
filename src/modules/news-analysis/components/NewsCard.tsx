@@ -119,7 +119,7 @@ export function NewsCard({
                 key={item.ticker}
                 onClick={() => onSelectTicker(item, article)}
                 title={`Lihat analisis dampak ${item.ticker} (${item.name})`}
-                className={`font-mono text-xs cursor-pointer transition-all duration-100 ${tickerStyle}`}
+                className={`text-xs font-semibold cursor-pointer transition-all duration-100 ${tickerStyle}`}
               >
                 ${item.ticker}
               </button>

@@ -223,7 +223,7 @@ export function PasswordModal({
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Masukkan password lama"
-                    className={`w-full rounded-sm border py-1.5 pl-3 pr-8 text-xs font-mono tracking-tight outline-none transition-colors ${inputBg}`}
+                    className={`w-full rounded-sm border py-1.5 pl-3 pr-8 text-xs tracking-tight outline-none transition-colors ${inputBg}`}
                   />
                   <button
                     type="button"
@@ -253,7 +253,7 @@ export function PasswordModal({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimal 6 karakter"
-                  className={`w-full rounded-sm border py-1.5 pl-3 pr-8 text-xs font-mono tracking-tight outline-none transition-colors ${inputBg}`}
+                  className={`w-full rounded-sm border py-1.5 pl-3 pr-8 text-xs tracking-tight outline-none transition-colors ${inputBg}`}
                 />
                 <button
                   type="button"
@@ -284,7 +284,7 @@ export function PasswordModal({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Ulangi password baru"
-                className={`rounded-sm border px-3 py-1.5 text-xs font-mono tracking-tight outline-none transition-colors ${inputBg}`}
+                className={`rounded-sm border px-3 py-1.5 text-xs tracking-tight outline-none transition-colors ${inputBg}`}
               />
             </div>
 

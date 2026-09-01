@@ -112,7 +112,7 @@ export function GraphToolbar({
             value={query}
             onChange={(e) => onChangeQuery(e.target.value)}
             placeholder="Cari emiten atau investor di grafik..."
-            className={`w-full rounded-md border py-1.5 pl-8.5 pr-7 text-xs font-mono tracking-tight outline-none transition-all ${searchInputStyle}`}
+            className={`w-full rounded-md border py-1.5 pl-8.5 pr-7 text-xs tracking-tight outline-none transition-all ${searchInputStyle}`}
           />
           {query && (
             <button
@@ -156,7 +156,7 @@ export function GraphToolbar({
                   key={depth}
                   type="button"
                   onClick={() => onChangeRelationshipDepth(depth)}
-                  className={`flex h-6 w-6 items-center justify-center rounded border font-mono text-[11px] font-bold transition-colors cursor-pointer ${
+                  className={`flex h-6 w-6 items-center justify-center rounded border text-[11px] font-bold transition-colors cursor-pointer ${
                     isActive
                       ? isDark
                         ? "border-red-500/60 bg-red-950/80 text-red-300"
@@ -250,7 +250,7 @@ export function GraphToolbar({
                   </div>
 
                   <span
-                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase font-semibold shrink-0 ${
+                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase font-semibold shrink-0 ${
                       isCompany
                         ? isDark
                           ? "bg-red-950/40 text-red-300"

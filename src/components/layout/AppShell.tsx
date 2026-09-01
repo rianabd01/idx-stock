@@ -141,7 +141,7 @@ export function AppShell({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            Homepage
+            Beranda
           </button>
 
           <button
@@ -173,9 +173,9 @@ export function AppShell({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            <span>Network Graph</span>
+            <span>Grafik</span>
             {selectedTickerForNetwork && (
-              <span className="font-mono text-[10px] font-bold text-red-500 hidden sm:inline">
+              <span className="text-[10px] font-bold text-red-500 hidden sm:inline">
                 ({selectedTickerForNetwork})
               </span>
             )}
@@ -239,7 +239,7 @@ export function AppShell({
                             {user.name}
                           </span>
                           <span
-                            className={`text-[10px] font-mono leading-tight truncate ${subTextColor}`}
+                            className={`text-[10px] leading-tight truncate ${subTextColor}`}
                           >
                             {user.email}
                           </span>

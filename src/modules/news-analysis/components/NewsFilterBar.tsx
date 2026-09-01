@@ -106,7 +106,7 @@ export function NewsFilterBar({
             onChangeFilter((prev) => ({ ...prev, query: e.target.value }))
           }
           placeholder="Cari berita atau ticker saham (e.g. MEDC, kurs dolar)..."
-          className={`w-full rounded-md border py-2 pl-9.5 pr-8 text-xs font-mono tracking-tight outline-none transition-all ${searchInputStyle}`}
+          className={`w-full rounded-md border py-2 pl-9.5 pr-8 text-xs tracking-tight outline-none transition-all ${searchInputStyle}`}
         />
         {filter.query && (
           <button
@@ -124,7 +124,7 @@ export function NewsFilterBar({
         <div className="flex items-center gap-2 text-xs">
           <span className="text-stone-400">Filter Ticker:</span>
           <span
-            className={`flex items-center gap-1 px-2 py-0.5 font-mono text-xs font-bold rounded ${
+            className={`flex items-center gap-1 px-2 py-0.5 text-xs font-bold rounded ${
               isDark
                 ? "bg-red-950/80 text-red-300 border border-red-500/40"
                 : "bg-red-100 text-red-900 border border-red-300"

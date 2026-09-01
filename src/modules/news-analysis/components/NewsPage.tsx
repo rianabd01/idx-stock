@@ -82,8 +82,17 @@ export function NewsPage({
       {/* Editorial Stream of News */}
       <div className="flex flex-col">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <span className="text-xs font-semibold tracking-wide text-red-500">
+          <div className="flex flex-col items-center justify-center py-16 text-center gap-2">
+            <Loader2
+              className={`h-4 w-4 animate-spin ${
+                theme === "dark" ? "text-stone-400" : "text-stone-500"
+              }`}
+            />
+            <span
+              className={`text-xs font-medium tracking-wide ${
+                theme === "dark" ? "text-stone-400" : "text-stone-500"
+              }`}
+            >
               Memuat...
             </span>
           </div>
@@ -107,13 +116,17 @@ export function NewsPage({
                   disabled={isLoadingMore}
                   className={`flex items-center justify-center gap-2 px-6 py-2.5 text-xs font-bold rounded border transition-all cursor-pointer shadow-xs ${
                     theme === "dark"
-                      ? "border-stone-800 bg-stone-900 text-stone-200 hover:border-red-500/50 hover:bg-stone-850 hover:text-red-300"
-                      : "border-stone-300 bg-white text-stone-900 hover:border-red-300 hover:bg-red-50/50 hover:text-red-700"
+                      ? "border-stone-800 bg-stone-900 text-stone-200 hover:border-stone-700 hover:bg-stone-850 hover:text-stone-100"
+                      : "border-stone-300 bg-white text-stone-900 hover:border-stone-400 hover:bg-stone-50 hover:text-stone-950"
                   } ${isLoadingMore ? "opacity-60 cursor-not-allowed" : ""}`}
                 >
                   {isLoadingMore ? (
                     <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-red-500" />
+                      <Loader2
+                        className={`h-3.5 w-3.5 animate-spin ${
+                          theme === "dark" ? "text-stone-400" : "text-stone-600"
+                        }`}
+                      />
                       <span>Memuat konten...</span>
                     </>
                   ) : (
@@ -123,8 +136,9 @@ export function NewsPage({
                     </>
                   )}
                 </button>
+
                 <span
-                  className={`mt-2 text-[11px] font-mono ${
+                  className={`mt-2 text-[11px] ${
                     theme === "dark" ? "text-stone-500" : "text-stone-400"
                   }`}
                 >
@@ -136,7 +150,7 @@ export function NewsPage({
             {!hasMore && articles.length > 0 && total > 0 && (
               <div className="flex items-center justify-center pt-6 pb-2">
                 <span
-                  className={`text-[11px] font-mono ${
+                  className={`text-[11px] ${
                     theme === "dark" ? "text-stone-600" : "text-stone-400"
                   }`}
                 >

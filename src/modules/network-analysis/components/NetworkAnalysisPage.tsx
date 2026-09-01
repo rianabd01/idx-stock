@@ -189,7 +189,11 @@ export function NetworkAnalysisPage({
           {/* <SquareDashedKanban animate loop size={38} /> */}
 
           <div className="flex flex-col items-center gap-2 text-center w-full">
-            <span className="text-xs font-semibold tracking-wide">
+            <span
+              className={`text-xs font-semibold tracking-wide ${
+                isDark ? "text-stone-300" : "text-stone-700"
+              }`}
+            >
               Memuat...
             </span>
 
@@ -200,13 +204,19 @@ export function NetworkAnalysisPage({
               }`}
             >
               <div
-                className="h-full bg-red-600 transition-all duration-100 ease-out"
+                className={`h-full transition-all duration-100 ease-out ${
+                  isDark ? "bg-stone-300" : "bg-stone-800"
+                }`}
                 style={{ width: `${percent}%` }}
               />
             </div>
 
             {/* Percentage Only */}
-            <span className="text-xs font-mono font-bold text-red-500">
+            <span
+              className={`text-xs font-medium ${
+                isDark ? "text-stone-400" : "text-stone-500"
+              }`}
+            >
               {percent}%
             </span>
           </div>
@@ -276,7 +286,7 @@ export function NetworkAnalysisPage({
           <Minus className="h-3.5 w-3.5" />
         </button>
 
-        <span className="w-11 text-center font-mono text-xs font-bold tabular-nums">
+        <span className="w-11 text-center text-xs font-bold tabular-nums">
           {zoomPercent}%
         </span>
 

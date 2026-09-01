@@ -111,7 +111,7 @@ export function TickerImpactModal({
           <div className="flex items-center border-inherit pt-3 text-xs">
             <span className={metricLabelColor}>
               Dampak:{" "}
-              <span className="font-mono font-bold capitalize">
+              <span className="font-bold capitalize">
                 {ticker.sentiment === "bullish"
                   ? "Positif"
                   : ticker.sentiment === "bearish"

@@ -15,6 +15,7 @@ export function useNewsFeed(filter: NewsFilterState) {
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
 
+  const nextCursorRef = useRef<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const loadMoreAbortControllerRef = useRef<AbortController | null>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -48,6 +49,7 @@ export function useNewsFeed(filter: NewsFilterState) {
 
         const result = await fetchNewsFeed(params, signal);
         setArticles(result.articles);
+        nextCursorRef.current = result.nextCursor ?? null;
         if (result.sectors.length > 0) {
           setSectors(result.sectors);
         }
@@ -87,10 +89,12 @@ export function useNewsFeed(filter: NewsFilterState) {
         dateFrom: filter.dateFrom,
         dateTo: filter.dateTo,
         limit: PAGE_SIZE,
-        offset: articles.length,
+        cursor: nextCursorRef.current,
+        offset: nextCursorRef.current ? undefined : articles.length,
       };
 
       const result = await fetchNewsFeed(params, signal);
+      nextCursorRef.current = result.nextCursor ?? null;
       if (result.articles.length > 0) {
         // Prevent duplicate article IDs if appended
         setArticles((prev) => {
@@ -101,7 +105,9 @@ export function useNewsFeed(filter: NewsFilterState) {
           return [...prev, ...uniqueNew];
         });
       }
-      setTotal(result.total);
+      if (result.total > 0) {
+        setTotal(result.total);
+      }
       setHasMore(result.hasMore);
     } catch (err: unknown) {
       if (err instanceof Error && err.name === "AbortError") {
@@ -141,6 +147,5 @@ export function useNewsFeed(filter: NewsFilterState) {
     isSearching,
     isLoadingMore,
     loadMore,
-    refresh: () => loadFeed(filter),
   };
 }

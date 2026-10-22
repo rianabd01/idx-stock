@@ -11,6 +11,7 @@ export interface NewsFeedParams {
   dateTo?: string | null;
   limit?: number;
   offset?: number;
+  cursor?: string | null;
 }
 
 export interface NewsFeedResponse {
@@ -18,6 +19,8 @@ export interface NewsFeedResponse {
   total: number;
   limit?: number;
   offset?: number;
+  cursor?: string | null;
+  next_cursor?: string | null;
   has_more?: boolean;
   sectors: string[];
   articles: NewsArticle[];
@@ -31,6 +34,7 @@ export async function fetchNewsFeed(
   sectors: string[];
   total: number;
   hasMore: boolean;
+  nextCursor?: string | null;
 }> {
   try {
     const queryParams = new URLSearchParams();
@@ -55,7 +59,9 @@ export async function fetchNewsFeed(
     if (params.limit !== undefined) {
       queryParams.set("limit", String(params.limit));
     }
-    if (params.offset !== undefined) {
+    if (params.cursor) {
+      queryParams.set("cursor", params.cursor);
+    } else if (params.offset !== undefined) {
       queryParams.set("offset", String(params.offset));
     }
 
@@ -82,13 +88,16 @@ export async function fetchNewsFeed(
       const hasMore =
         typeof data.has_more === "boolean"
           ? data.has_more
-          : offset + data.articles.length < total;
+          : data.next_cursor
+            ? true
+            : offset + data.articles.length < total;
 
       return {
         articles: data.articles,
         sectors: data.sectors ?? [],
         total,
         hasMore,
+        nextCursor: data.next_cursor,
       };
     }
   } catch (err: unknown) {
@@ -102,5 +111,6 @@ export async function fetchNewsFeed(
     sectors: [],
     total: 0,
     hasMore: false,
+    nextCursor: null,
   };
 }

@@ -43,6 +43,9 @@ export function NewsCard({
   const fullArticleUrl = article.url || article.sourceUrl;
   const domainUrl = getDomainUrl(fullArticleUrl);
   const sourceName = article.source || "Media";
+  const hasTickers =
+    article.impactedTickers && article.impactedTickers.length > 0;
+  const isNotRelevant = !hasTickers && article.relevance === "not_relevant";
 
   return (
     <article
@@ -105,26 +108,35 @@ export function NewsCard({
       </p>
 
       {/* Inline Ticker Tags (Hover bold only, no bg change) */}
-      {article.impactedTickers && article.impactedTickers.length > 0 && (
+      {(hasTickers || isNotRelevant) && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span
             className={`text-[11px] font-medium ${isDark ? "text-stone-500" : "text-stone-400"}`}
           >
             Saham terdampak:
           </span>
-          <div className="flex flex-wrap items-center gap-2">
-            {article.impactedTickers.map((item: ImpactedTicker) => (
-              <button
-                type="button"
-                key={item.ticker}
-                onClick={() => onSelectTicker(item, article)}
-                title={`Lihat analisis dampak ${item.ticker} (${item.name})`}
-                className={`text-xs font-semibold cursor-pointer transition-all duration-100 ${tickerStyle}`}
-              >
-                ${item.ticker}
-              </button>
-            ))}
-          </div>
+          {hasTickers ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {article.impactedTickers.map((item: ImpactedTicker) => (
+                <button
+                  type="button"
+                  key={item.ticker}
+                  onClick={() => onSelectTicker(item, article)}
+                  title={`Lihat analisis dampak ${item.ticker} (${item.name})`}
+                  className={`text-xs font-semibold cursor-pointer transition-all duration-100 ${tickerStyle}`}
+                >
+                  ${item.ticker}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span
+              title={article.analysisReasoning || undefined}
+              className={`text-xs font-medium ${isDark ? "text-stone-500" : "text-stone-400"}`}
+            >
+              -
+            </span>
+          )}
         </div>
       )}
     </article>

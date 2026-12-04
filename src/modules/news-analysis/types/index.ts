@@ -21,7 +21,8 @@ export type NewsArticle = {
   url?: string;
   sourceUrl?: string;
   publishedAt: string;
-  relevance?: string;
+  relevance?: "relevant" | "not_relevant" | "pending" | string;
+  analysisReasoning?: string;
   overallSentiment: SentimentType;
   impactedTickers: ImpactedTicker[];
 };

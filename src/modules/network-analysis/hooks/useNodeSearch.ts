@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { searchNetworkNodes } from "../services/networkAnalysisApi";
 import type { NetworkNode } from "../types";
 
-export function useNodeSearch() {
+interface UseNodeSearchOptions {
+  enabled?: boolean;
+  token?: string;
+}
+
+export function useNodeSearch(options: UseNodeSearchOptions = {}) {
+  const { enabled = true, token } = options;
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [results, setResults] = useState<NetworkNode[]>([]);
@@ -23,13 +29,13 @@ export function useNodeSearch() {
     let isMounted = true;
 
     async function search() {
-      if (!debouncedQuery) {
+      if (!enabled || !debouncedQuery) {
         setResults([]);
         return;
       }
 
       try {
-        const nodes = await searchNetworkNodes(debouncedQuery);
+        const nodes = await searchNetworkNodes(debouncedQuery, token);
         if (isMounted) {
           setResults(nodes);
         }
@@ -45,7 +51,7 @@ export function useNodeSearch() {
     return () => {
       isMounted = false;
     };
-  }, [debouncedQuery]);
+  }, [debouncedQuery, enabled, token]);
 
   return {
     debouncedQuery,

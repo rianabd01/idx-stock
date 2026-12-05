@@ -141,8 +141,11 @@ export function NetworkGraph({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cyRef = useRef<Core | null>(null);
   const baseZoomRef = useRef(1);
-  const selectedNodeIdRef = useRef<string | null>(null);
+  const selectedNodeIdRef = useRef<string | null>(selectedNodeId);
+  const themeRef = useRef<GraphTheme>(theme);
   const zoomPercentRef = useRef(zoomPercent);
+  const isProgrammaticZoomRef = useRef(false);
+  const zoomFromCyRef = useRef<number | null>(null);
   const originalPositions = useMemo(
     () => new Map(nodes.map((node) => [node.id, node.position])),
     [nodes],
@@ -152,6 +155,9 @@ export function NetworkGraph({
     () => getLargestComponentNodeIds(nodes, adjacency),
     [adjacency, nodes],
   );
+
+  selectedNodeIdRef.current = selectedNodeId;
+  themeRef.current = theme;
 
   const getComponentElements = useCallback(
     (cy: Core, componentNodeIds: string[]) => {
@@ -188,20 +194,27 @@ export function NetworkGraph({
   const applyZoomPercent = useCallback((cy: Core, percent: number) => {
     const zoomScale = toZoomScale(percent);
 
-    cy.zoom({
-      level: baseZoomRef.current * zoomScale,
-      renderedPosition: {
-        x: cy.width() / 2,
-        y: cy.height() / 2,
-      },
-    });
+    isProgrammaticZoomRef.current = true;
+    try {
+      cy.zoom({
+        level: baseZoomRef.current * zoomScale,
+        renderedPosition: {
+          x: cy.width() / 2,
+          y: cy.height() / 2,
+        },
+      });
+    } finally {
+      isProgrammaticZoomRef.current = false;
+    }
   }, []);
 
   const focusDefaultView = useCallback(
     (cy: Core, duration = 0) => {
       const componentElements = showDefaultComponent(cy);
+      cy.stop(true, false);
 
       if (duration > 0) {
+        isProgrammaticZoomRef.current = true;
         cy.animate(
           {
             fit: {
@@ -209,25 +222,29 @@ export function NetworkGraph({
               padding: 96,
             },
           },
-          { duration },
+          {
+            duration,
+            complete: () => {
+              baseZoomRef.current = cy.zoom();
+              applyZoomPercent(cy, zoomPercentRef.current);
+              isProgrammaticZoomRef.current = false;
+            },
+          },
         );
-        window.setTimeout(() => {
-          baseZoomRef.current = cy.zoom();
-          applyZoomPercent(cy, zoomPercentRef.current);
-        }, duration + 20);
         return;
       }
 
-      cy.fit(componentElements, 96);
-      baseZoomRef.current = cy.zoom();
-      applyZoomPercent(cy, zoomPercentRef.current);
+      isProgrammaticZoomRef.current = true;
+      try {
+        cy.fit(componentElements, 96);
+        baseZoomRef.current = cy.zoom();
+        applyZoomPercent(cy, zoomPercentRef.current);
+      } finally {
+        isProgrammaticZoomRef.current = false;
+      }
     },
     [applyZoomPercent, showDefaultComponent],
   );
-
-  useEffect(() => {
-    selectedNodeIdRef.current = selectedNodeId;
-  }, [selectedNodeId]);
 
   useEffect(() => {
     zoomPercentRef.current = zoomPercent;
@@ -244,12 +261,14 @@ export function NetworkGraph({
       layout: graphLayout,
       maxZoom: 20,
       minZoom: 0.03,
-      style: getGraphStyles("dark"),
+      style: getGraphStyles(themeRef.current),
       wheelSensitivity: 0.18,
     });
 
     cy.ready(() => {
-      focusDefaultView(cy);
+      if (!selectedNodeIdRef.current) {
+        focusDefaultView(cy);
+      }
     });
 
     cy.on("tap", "node", (event) => {
@@ -264,16 +283,22 @@ export function NetworkGraph({
     });
 
     cy.on("zoom", () => {
+      if (isProgrammaticZoomRef.current) {
+        return;
+      }
+
       const scale = cy.zoom() / baseZoomRef.current;
       const nextZoomPercent = toZoomPercent(scale);
 
       zoomPercentRef.current = nextZoomPercent;
+      zoomFromCyRef.current = nextZoomPercent;
       onChangeZoomPercent(nextZoomPercent);
     });
 
     cyRef.current = cy;
 
     return () => {
+      cy.stop(true, false);
       cy.destroy();
       cyRef.current = null;
     };
@@ -290,6 +315,11 @@ export function NetworkGraph({
       return;
     }
 
+    if (zoomFromCyRef.current === zoomPercent) {
+      zoomFromCyRef.current = null;
+      return;
+    }
+
     applyZoomPercent(cy, zoomPercent);
   }, [applyZoomPercent, zoomPercent]);
 
@@ -300,6 +330,7 @@ export function NetworkGraph({
       return;
     }
 
+    cy.stop(true, false);
     cy.elements().removeClass("selected faded").removeStyle("display");
 
     if (!selectedNodeId) {
@@ -313,6 +344,11 @@ export function NetworkGraph({
     }
 
     const selected = cy.getElementById(selectedNodeId);
+    if (selected.empty()) {
+      focusDefaultView(cy);
+      return;
+    }
+
     const componentNodeIds = getDepthLimitedNodeIds(
       selectedNodeId,
       adjacency,
@@ -343,6 +379,7 @@ export function NetworkGraph({
       }
     });
 
+    isProgrammaticZoomRef.current = true;
     cy.animate(
       {
         fit: {
@@ -352,12 +389,18 @@ export function NetworkGraph({
       },
       {
         duration: 450,
+        complete: () => {
+          baseZoomRef.current = cy.zoom();
+          applyZoomPercent(cy, zoomPercentRef.current);
+          isProgrammaticZoomRef.current = false;
+        },
       },
     );
-    window.setTimeout(() => {
-      baseZoomRef.current = cy.zoom();
-      applyZoomPercent(cy, zoomPercentRef.current);
-    }, 470);
+
+    return () => {
+      isProgrammaticZoomRef.current = false;
+      cy.stop(true, false);
+    };
   }, [
     adjacency,
     applyZoomPercent,

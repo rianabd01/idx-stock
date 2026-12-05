@@ -15,6 +15,33 @@ export type AuthUser = {
 export type PasswordModalMode = "set" | "change";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/backend-api";
+const AUTH_TOKEN_STORAGE_KEY = "idx-stock:auth-token";
+
+function getStoredAuthToken(): string | undefined {
+  if (typeof window === "undefined") {
+    return undefined;
+  }
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function setStoredAuthToken(token?: string): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors (e.g. private browsing restrictions)
+  }
+}
 
 export function useAuth() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -26,15 +53,20 @@ export function useAuth() {
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // 1. Check active session on mount via HttpOnly Cookie (/auth/me)
+  // 1. Check active session on mount via HttpOnly Cookie or persisted Bearer token (/auth/me)
   useEffect(() => {
     let isMounted = true;
 
     async function checkSession() {
+      const storedToken = getStoredAuthToken();
+
       try {
         const res = await fetch(`${API_BASE_URL}/auth/me`, {
           method: "GET",
-          headers: { Accept: "application/json" },
+          headers: {
+            Accept: "application/json",
+            ...(storedToken ? { Authorization: `Bearer ${storedToken}` } : {}),
+          },
           credentials: "include",
           cache: "no-store",
         });
@@ -42,16 +74,24 @@ export function useAuth() {
         if (res.ok) {
           const data = await res.json();
           if (isMounted && data?.user) {
+            const resolvedToken = data.token || storedToken;
+            if (resolvedToken) {
+              setStoredAuthToken(resolvedToken);
+            }
             setUser({
               id: data.user.id,
               name: data.user.name,
               email: data.user.email,
               avatarUrl: data.user.avatar_url,
+              token: resolvedToken,
               authProvider: data.user.auth_provider,
               hasPassword: Boolean(data.user.has_password),
             });
           }
         } else if (isMounted) {
+          if (res.status === 401) {
+            setStoredAuthToken(undefined);
+          }
           setUser(null);
         }
       } catch {
@@ -72,7 +112,7 @@ export function useAuth() {
     };
   }, []);
 
-  // 2. Google OAuth Login (sets HttpOnly cookie on backend)
+  // 2. Google OAuth Login (sets HttpOnly cookie on backend & persists session token)
   const loginWithGoogle = useCallback(async (googleToken: string) => {
     setIsLoadingAuth(true);
     setAuthError(null);
@@ -86,6 +126,7 @@ export function useAuth() {
 
       if (res.ok) {
         const data = await res.json();
+        setStoredAuthToken(data.token);
         const authedUser: AuthUser = {
           id: data.user?.id,
           name: data.user?.name || "Pengguna Google",
@@ -113,7 +154,7 @@ export function useAuth() {
     setIsLoadingAuth(false);
   }, []);
 
-  // 3. Email & Password Login (sets HttpOnly cookie on backend)
+  // 3. Email & Password Login (sets HttpOnly cookie on backend & persists session token)
   const loginWithEmailPassword = useCallback(
     async (email: string, password: string): Promise<boolean> => {
       setIsLoadingAuth(true);
@@ -137,6 +178,7 @@ export function useAuth() {
           return false;
         }
 
+        setStoredAuthToken(data.token);
         const authedUser: AuthUser = {
           id: data.user?.id,
           name: data.user?.name || email.split("@")[0],
@@ -162,18 +204,21 @@ export function useAuth() {
     [],
   );
 
-  // 4. Logout (clears HttpOnly cookie on backend)
+  // 4. Logout (clears HttpOnly cookie on backend and persisted token)
   const logout = useCallback(async () => {
+    const token = user?.token || getStoredAuthToken();
     try {
       await fetch(`${API_BASE_URL}/auth/logout`, {
         method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         credentials: "include",
       });
     } catch {
       // Ignore network errors during logout
     }
+    setStoredAuthToken(undefined);
     setUser(null);
-  }, []);
+  }, [user?.token]);
 
   // 5. Initial Password Setup for Google Users
   const setPassword = useCallback(
@@ -185,10 +230,15 @@ export function useAuth() {
         };
       }
 
+      const token = user.token || getStoredAuthToken();
+
       try {
         const res = await fetch(`${API_BASE_URL}/auth/set-password`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           credentials: "include",
           body: JSON.stringify({
             email: user.email,
@@ -231,10 +281,15 @@ export function useAuth() {
         };
       }
 
+      const token = user.token || getStoredAuthToken();
+
       try {
         const res = await fetch(`${API_BASE_URL}/auth/change-password`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           credentials: "include",
           body: JSON.stringify({
             email: user.email,

@@ -1,7 +1,7 @@
 "use client";
 
-import { Lock, LogIn, Minus, Plus, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Loader2, Lock, LogIn, Minus, Plus, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GraphTheme } from "../helpers/graphStyles";
 import { useNetworkGraph, useNodeSearch, useSelectedNode } from "../hooks";
 import {
@@ -29,33 +29,120 @@ export function NetworkAnalysisPage({
   onOpenLogin = () => {},
 }: NetworkAnalysisPageProps = {}) {
   const [relationshipDepth, setRelationshipDepth] = useState(1);
+  const [appliedDepth, setAppliedDepth] = useState(1);
   const [zoomPercent, setZoomPercent] = useState(50);
+  const [isSubgraphLoading, setIsSubgraphLoading] = useState(false);
+  const requestSeqRef = useRef(0);
+  const handledInitialNodeRef = useRef<string | null>(null);
+  const isMountedRef = useRef(true);
+
   const { data, error, isLoading, progress, setData } = useNetworkGraph({
     enabled: isLoggedIn,
     token: userToken,
   });
-  const { query, results, setQuery } = useNodeSearch();
+  const { query, results, setQuery } = useNodeSearch({
+    enabled: isLoggedIn,
+    token: userToken,
+  });
   const { relationships, selectedNode, selectedNodeId, setSelectedNodeId } =
-    useSelectedNode(data?.nodes, data?.edges, relationshipDepth);
+    useSelectedNode(data?.nodes, data?.edges, appliedDepth);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const selectNodeAndLoadSubgraph = useCallback(
+    async (targetNodeId: string, depth: number) => {
+      if (!isLoggedIn) {
+        return;
+      }
+
+      const requestId = ++requestSeqRef.current;
+      setIsSubgraphLoading(true);
+
+      try {
+        const subgraph = await getNetworkSubgraph(
+          targetNodeId,
+          depth,
+          undefined,
+          userToken,
+        );
+
+        if (!isMountedRef.current || requestId !== requestSeqRef.current) {
+          return;
+        }
+
+        setData(subgraph);
+        setAppliedDepth(depth);
+        setSelectedNodeId(targetNodeId);
+      } catch {
+        if (!isMountedRef.current || requestId !== requestSeqRef.current) {
+          return;
+        }
+
+        if (data?.nodes.some((node) => node.id === targetNodeId)) {
+          setAppliedDepth(depth);
+          setSelectedNodeId(targetNodeId);
+        }
+      } finally {
+        if (isMountedRef.current && requestId === requestSeqRef.current) {
+          setIsSubgraphLoading(false);
+        }
+      }
+    },
+    [data?.nodes, isLoggedIn, setData, setSelectedNodeId, userToken],
+  );
 
   const handleSelectNode = useCallback(
     (nodeId: string | null) => {
-      setSelectedNodeId(nodeId);
+      if (!nodeId) {
+        requestSeqRef.current += 1;
+        setIsSubgraphLoading(false);
+        setSelectedNodeId(null);
+        return;
+      }
+
+      void selectNodeAndLoadSubgraph(nodeId, relationshipDepth);
     },
-    [setSelectedNodeId],
+    [relationshipDepth, selectNodeAndLoadSubgraph, setSelectedNodeId],
   );
 
   const handleSelectSearchResult = useCallback(
     (node: NetworkNode) => {
-      setSelectedNodeId(node.id);
       setQuery("");
+      void selectNodeAndLoadSubgraph(node.id, relationshipDepth);
     },
-    [setQuery, setSelectedNodeId],
+    [relationshipDepth, selectNodeAndLoadSubgraph, setQuery],
   );
 
-  // If an initialNodeId is passed from outside (e.g. from NewsCard ticker click), resolve and select it
+  const handleChangeRelationshipDepth = useCallback(
+    (nextDepth: number) => {
+      setRelationshipDepth(nextDepth);
+
+      if (selectedNodeId) {
+        void selectNodeAndLoadSubgraph(selectedNodeId, nextDepth);
+      } else {
+        setAppliedDepth(nextDepth);
+      }
+    },
+    [selectedNodeId, selectNodeAndLoadSubgraph],
+  );
+
+  // If an initialNodeId is passed from outside (e.g. from NewsCard ticker click), resolve and select it once graph is ready
   useEffect(() => {
-    if (!initialNodeId || !data?.nodes?.length) {
+    if (!initialNodeId) {
+      handledInitialNodeRef.current = null;
+      return;
+    }
+
+    if (!isLoggedIn || !data?.nodes?.length) {
+      return;
+    }
+
+    if (handledInitialNodeRef.current === initialNodeId) {
       return;
     }
 
@@ -67,12 +154,16 @@ export function NetworkAnalysisPage({
         n.label.toUpperCase() === clean,
     );
 
-    if (matched) {
-      setSelectedNodeId(matched.id);
-    } else {
-      setSelectedNodeId(initialNodeId);
-    }
-  }, [initialNodeId, data?.nodes, setSelectedNodeId]);
+    handledInitialNodeRef.current = initialNodeId;
+    const targetId = matched ? matched.id : initialNodeId;
+    void selectNodeAndLoadSubgraph(targetId, relationshipDepth);
+  }, [
+    data?.nodes,
+    initialNodeId,
+    isLoggedIn,
+    relationshipDepth,
+    selectNodeAndLoadSubgraph,
+  ]);
 
   useEffect(() => {
     const source = new URLSearchParams(window.location.search)
@@ -88,37 +179,6 @@ export function NetworkAnalysisPage({
       window.location.pathname + window.location.search,
     ).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadSelectedSubgraph() {
-      if (!selectedNodeId) {
-        return;
-      }
-
-      try {
-        const subgraph = await getNetworkSubgraph(
-          selectedNodeId,
-          relationshipDepth,
-          undefined,
-          userToken,
-        );
-
-        if (isMounted) {
-          setData(subgraph);
-        }
-      } catch {
-        // Fall back to original data if subgraph fails
-      }
-    }
-
-    loadSelectedSubgraph();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [relationshipDepth, selectedNodeId, setData, userToken]);
 
   const isDark = theme === "dark";
   const shellClass = isDark
@@ -246,7 +306,7 @@ export function NetworkAnalysisPage({
           nodes={data.nodes}
           onChangeZoomPercent={setZoomPercent}
           onSelectNode={handleSelectNode}
-          relationshipDepth={relationshipDepth}
+          relationshipDepth={appliedDepth}
           selectedNodeId={selectedNodeId}
           theme={theme}
           zoomPercent={zoomPercent}
@@ -256,10 +316,10 @@ export function NetworkAnalysisPage({
       {/* 2. Independent Floating Overlays - Mobile Max Width & Tablet/Desktop Positioned */}
 
       {/* A. Top Search & Relationship Depth Toolbar */}
-      <div className="absolute top-4 inset-x-4 sm:inset-x-auto sm:left-6 sm:top-6 md:left-8 md:top-8 z-20 pointer-events-auto sm:w-88 max-w-full">
+      <div className="absolute top-4 inset-x-4 sm:inset-x-auto sm:left-6 sm:top-6 md:left-8 md:top-8 z-20 pointer-events-auto sm:w-88 max-w-full flex flex-col gap-2">
         <GraphToolbar
           onChangeQuery={setQuery}
-          onChangeRelationshipDepth={setRelationshipDepth}
+          onChangeRelationshipDepth={handleChangeRelationshipDepth}
           onSelectNode={handleSelectSearchResult}
           query={query}
           relationshipDepth={relationshipDepth}
@@ -267,6 +327,15 @@ export function NetworkAnalysisPage({
           theme={theme}
           versions={data.versions}
         />
+
+        {isSubgraphLoading && (
+          <div
+            className={`inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium ${controlWidgetBg}`}
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-red-500" />
+            <span>Memuat jaringan relasi...</span>
+          </div>
+        )}
       </div>
 
       {/* B. Stable Fixed Zoom Controls (Hidden on mobile touch devices, shown on sm+) */}
@@ -325,7 +394,7 @@ export function NetworkAnalysisPage({
           <NodeDetailPanel
             node={selectedNode}
             nodes={data.nodes}
-            onClose={() => setSelectedNodeId(null)}
+            onClose={() => handleSelectNode(null)}
             relationships={relationships}
             theme={theme}
           />

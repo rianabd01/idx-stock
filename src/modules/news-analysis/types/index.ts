@@ -29,10 +29,13 @@ export type NewsArticle = {
 
 export type DatePresetType = "all" | "today" | "7d" | "30d" | "custom";
 
+export type RelevanceFilterType = "relevant" | "all";
+
 export type NewsFilterState = {
   query: string;
   sentiment: SentimentType | "all";
   sector: string;
+  relevance: RelevanceFilterType;
   selectedTicker: string | null;
   datePreset: DatePresetType;
   dateFrom: string | null;

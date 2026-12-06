@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, RotateCcw, Search, X } from "lucide-react";
+import { Calendar, Filter, RotateCcw, Search, X } from "lucide-react";
 import type { DatePresetType, NewsFilterState } from "../types";
 
 interface NewsFilterBarProps {
@@ -32,6 +32,7 @@ export function NewsFilterBar({
     filter.query !== "" ||
     filter.sector !== "all" ||
     filter.sentiment !== "all" ||
+    filter.relevance !== "relevant" ||
     filter.selectedTicker !== null ||
     filter.datePreset !== "all" ||
     filter.dateFrom !== null ||
@@ -235,36 +236,75 @@ export function NewsFilterBar({
           </button>
         </div>
 
-        {/* Custom Date Range Pickers (if preset is 'custom') */}
-        {filter.datePreset === "custom" && (
-          <div className="flex items-center gap-1.5 text-xs">
-            <input
-              type="date"
-              value={filter.dateFrom || ""}
-              onChange={(e) =>
-                onChangeFilter((prev) => ({
-                  ...prev,
-                  dateFrom: e.target.value || null,
-                }))
-              }
-              title="Tanggal Mulai"
-              className={`rounded border px-2 py-1 text-xs outline-none transition-colors cursor-pointer ${dateInputStyle}`}
-            />
-            <span className="text-stone-400 text-xs">-</span>
-            <input
-              type="date"
-              value={filter.dateTo || ""}
-              onChange={(e) =>
-                onChangeFilter((prev) => ({
-                  ...prev,
-                  dateTo: e.target.value || null,
-                }))
-              }
-              title="Tanggal Akhir"
-              className={`rounded border px-2 py-1 text-xs outline-none transition-colors cursor-pointer ${dateInputStyle}`}
-            />
+        {/* Relevance Filter & Custom Date Range Pickers */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 py-0.5">
+            <div className="flex items-center gap-1 mr-1 text-stone-400 text-xs shrink-0">
+              <Filter className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline text-[11px] font-medium">
+                Data:
+              </span>
+            </div>
+            {(
+              [
+                { value: "relevant", label: "Relevan" },
+                { value: "all", label: "Semua" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() =>
+                  onChangeFilter((prev) => ({
+                    ...prev,
+                    relevance: opt.value,
+                  }))
+                }
+                className={`cursor-pointer px-2 py-1 text-xs transition-colors shrink-0 ${
+                  filter.relevance === opt.value
+                    ? isDark
+                      ? "font-bold text-stone-100"
+                      : "font-bold text-stone-950"
+                    : isDark
+                      ? "text-stone-400 hover:text-stone-200"
+                      : "text-stone-500 hover:text-stone-900"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
-        )}
+
+          {filter.datePreset === "custom" && (
+            <div className="flex items-center gap-1.5 text-xs">
+              <input
+                type="date"
+                value={filter.dateFrom || ""}
+                onChange={(e) =>
+                  onChangeFilter((prev) => ({
+                    ...prev,
+                    dateFrom: e.target.value || null,
+                  }))
+                }
+                title="Tanggal Mulai"
+                className={`rounded border px-2 py-1 text-xs outline-none transition-colors cursor-pointer ${dateInputStyle}`}
+              />
+              <span className="text-stone-400 text-xs">-</span>
+              <input
+                type="date"
+                value={filter.dateTo || ""}
+                onChange={(e) =>
+                  onChangeFilter((prev) => ({
+                    ...prev,
+                    dateTo: e.target.value || null,
+                  }))
+                }
+                title="Tanggal Akhir"
+                className={`rounded border px-2 py-1 text-xs outline-none transition-colors cursor-pointer ${dateInputStyle}`}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 4. Real Sector Tabs (from Database) & Reset Button */}

@@ -7,6 +7,7 @@ export interface NewsFeedParams {
   ticker?: string;
   sentiment?: string;
   sector?: string;
+  relevance?: string;
   dateFrom?: string | null;
   dateTo?: string | null;
   limit?: number;
@@ -49,6 +50,9 @@ export async function fetchNewsFeed(
     }
     if (params.sector && params.sector !== "all") {
       queryParams.set("sector", params.sector);
+    }
+    if (params.relevance && params.relevance !== "all") {
+      queryParams.set("relevance", params.relevance);
     }
     if (params.dateFrom?.trim()) {
       queryParams.set("date_from", params.dateFrom.trim());

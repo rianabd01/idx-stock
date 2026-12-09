@@ -11,6 +11,7 @@ import {
   Sun,
   User as UserIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { AuthUser } from "@/hooks/useAuth";
 import type { ThemeMode } from "@/hooks/useThemeMode";
@@ -19,9 +20,9 @@ export type NavTabId = "home" | "news" | "network";
 
 interface AppShellProps {
   activeTab: NavTabId;
+  isCheckingSession: boolean;
   onChangeTab: (tab: NavTabId) => void;
   selectedTickerForNetwork: string | null;
-  onClearSelectedTicker: () => void;
   theme: "dark" | "light";
   themeMode: ThemeMode;
   onChangeThemeMode: (mode: ThemeMode) => void;
@@ -35,6 +36,7 @@ interface AppShellProps {
 
 export function AppShell({
   activeTab,
+  isCheckingSession,
   onChangeTab,
   selectedTickerForNetwork,
   theme,
@@ -110,9 +112,12 @@ export function AppShell({
         className={`sticky top-0 z-30 flex h-13 w-full items-center justify-between border-b px-4 sm:px-6 md:px-8 backdrop-blur-md transition-colors ${headerBorder}`}
       >
         {/* Brand (Click to Homepage) */}
-        <button
-          type="button"
-          onClick={() => onChangeTab("home")}
+        <Link
+          href="/"
+          onNavigate={(event) => {
+            event.preventDefault();
+            onChangeTab("home");
+          }}
           className="flex items-center gap-0.5 sm:gap-1 cursor-pointer text-left shrink-0"
         >
           <span className="font-bold text-xs tracking-wider uppercase text-red-500">
@@ -121,16 +126,20 @@ export function AppShell({
           <span className="font-bold text-xs sm:text-sm tracking-tight truncate">
             Stock Watch
           </span>
-        </button>
+        </Link>
 
         {/* Center: Minimalist Text Navigation with horizontal scroll on mobile */}
         <nav
           aria-label="Navigasi Menu"
           className="flex items-center gap-3.5 sm:gap-6 text-xs font-medium overflow-x-auto no-scrollbar mx-2"
         >
-          <button
-            type="button"
-            onClick={() => onChangeTab("home")}
+          <Link
+            href="/"
+            onNavigate={(event) => {
+              event.preventDefault();
+              onChangeTab("home");
+            }}
+            aria-current={activeTab === "home" ? "page" : undefined}
             className={`relative py-3.5 transition-colors cursor-pointer shrink-0 ${
               activeTab === "home"
                 ? isDark
@@ -142,11 +151,16 @@ export function AppShell({
             }`}
           >
             Beranda
-          </button>
+          </Link>
 
-          <button
-            type="button"
-            onClick={() => onChangeTab("news")}
+          <Link
+            href="/?tab=news"
+            prefetch={false}
+            onNavigate={(event) => {
+              event.preventDefault();
+              onChangeTab("news");
+            }}
+            aria-current={activeTab === "news" ? "page" : undefined}
             className={`relative py-3.5 transition-colors cursor-pointer shrink-0 ${
               activeTab === "news"
                 ? isDark
@@ -158,11 +172,16 @@ export function AppShell({
             }`}
           >
             Berita & Dampak
-          </button>
+          </Link>
 
-          <button
-            type="button"
-            onClick={() => onChangeTab("network")}
+          <Link
+            href="/?tab=network"
+            prefetch={false}
+            onNavigate={(event) => {
+              event.preventDefault();
+              onChangeTab("network");
+            }}
+            aria-current={activeTab === "network" ? "page" : undefined}
             className={`relative flex items-center gap-1 py-3.5 transition-colors cursor-pointer shrink-0 ${
               activeTab === "network"
                 ? isDark
@@ -179,7 +198,7 @@ export function AppShell({
                 ({selectedTickerForNetwork})
               </span>
             )}
-          </button>
+          </Link>
         </nav>
 
         {/* Right: Settings Popover Menu */}
@@ -213,7 +232,11 @@ export function AppShell({
                     Akun Pengguna
                   </span>
 
-                  {user ? (
+                  {isCheckingSession ? (
+                    <output className={`text-xs ${subTextColor}`}>
+                      Memeriksa sesi…
+                    </output>
+                  ) : user ? (
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-2">
                         <div

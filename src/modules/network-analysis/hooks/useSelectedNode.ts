@@ -3,13 +3,13 @@
 import { useMemo, useState } from "react";
 import type { NetworkEdge, NetworkNode } from "../types";
 
-function getDepthLimitedNodeIds(
+function getNetworkDistances(
   startNodeId: string | null,
   edges: NetworkEdge[],
   maxDepth: number,
 ) {
   if (!startNodeId) {
-    return new Set<string>();
+    return new Map<string, number>();
   }
 
   const adjacency = new Map<string, Set<string>>();
@@ -22,24 +22,25 @@ function getDepthLimitedNodeIds(
   }
 
   const queue = [{ depth: 0, nodeId: startNodeId }];
-  const visited = new Set([startNodeId]);
+  const distances = new Map([[startNodeId, 0]]);
 
-  while (queue.length > 0) {
-    const current = queue.shift();
+  for (let index = 0; index < queue.length; index++) {
+    const current = queue[index];
 
-    if (!current || current.depth >= maxDepth) {
+    if (current.depth >= maxDepth) {
       continue;
     }
 
     for (const neighborId of adjacency.get(current.nodeId) ?? []) {
-      if (!visited.has(neighborId)) {
-        visited.add(neighborId);
-        queue.push({ depth: current.depth + 1, nodeId: neighborId });
+      if (!distances.has(neighborId)) {
+        const depth = current.depth + 1;
+        distances.set(neighborId, depth);
+        queue.push({ depth, nodeId: neighborId });
       }
     }
   }
 
-  return visited;
+  return distances;
 }
 
 export function useSelectedNode(
@@ -54,20 +55,20 @@ export function useSelectedNode(
     [nodes, selectedNodeId],
   );
 
-  const relationships = useMemo(() => {
-    const visibleNodeIds = getDepthLimitedNodeIds(
-      selectedNodeId,
-      edges,
-      relationshipDepth,
-    );
-
-    return edges.filter(
-      (edge) =>
-        visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target),
-    );
-  }, [edges, relationshipDepth, selectedNodeId]);
+  const distances = useMemo(
+    () => getNetworkDistances(selectedNodeId, edges, relationshipDepth),
+    [edges, relationshipDepth, selectedNodeId],
+  );
+  const relationships = useMemo(
+    () =>
+      edges.filter(
+        (edge) => distances.has(edge.source) && distances.has(edge.target),
+      ),
+    [distances, edges],
+  );
 
   return {
+    distances,
     relationships,
     selectedNode,
     selectedNodeId,

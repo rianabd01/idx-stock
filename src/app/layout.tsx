@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Ubuntu } from "next/font/google";
 import "./globals.css";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 const ubuntu = Ubuntu({
@@ -11,9 +12,10 @@ const ubuntu = Ubuntu({
 });
 
 export const metadata: Metadata = {
-  title: "IDX Stock Intelligence & Network Analysis",
-  description:
-    "Platform intelijen pasar saham IDX: Analisis Berita & Dampak Ticker, Struktur Kepemilikan, dan Network Analysis",
+  metadataBase: SITE_URL,
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
 };
 
 export default function RootLayout({

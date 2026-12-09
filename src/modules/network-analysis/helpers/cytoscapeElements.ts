@@ -1,9 +1,11 @@
 import type { ElementDefinition } from "cytoscape";
 import type { NetworkEdge, NetworkNode } from "../types";
+import { networkNodeRadius } from "./networkLayout";
 
 export function toCytoscapeElements(
   nodes: NetworkNode[],
   edges: NetworkEdge[],
+  selectedNodeId: string | null,
 ): ElementDefinition[] {
   return [
     ...nodes.map((node) => ({
@@ -11,7 +13,16 @@ export function toCytoscapeElements(
         id: node.id,
         label: node.label,
         type: node.type,
-        pagerank: node.metrics.pagerank,
+        diameter:
+          2 *
+          networkNodeRadius(
+            node.metrics.degree,
+            node.id === selectedNodeId
+              ? "selected"
+              : selectedNodeId
+                ? "focused"
+                : "overview",
+          ),
       },
       position: node.position,
     })),

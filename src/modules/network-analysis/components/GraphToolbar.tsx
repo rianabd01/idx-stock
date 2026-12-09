@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronDown,
   ChevronUp,
+  Loader2,
   Search,
   Users,
   X,
@@ -13,6 +14,7 @@ import type { GraphTheme } from "../helpers/graphStyles";
 import type { NetworkNode, PublicationVersion } from "../types";
 
 type GraphToolbarProps = {
+  isSearching: boolean;
   query: string;
   relationshipDepth: number;
   results: NetworkNode[];
@@ -24,6 +26,7 @@ type GraphToolbarProps = {
 };
 
 export function GraphToolbar({
+  isSearching,
   onChangeQuery,
   onChangeRelationshipDepth,
   onSelectNode,
@@ -114,14 +117,27 @@ export function GraphToolbar({
             placeholder="Cari emiten atau investor di grafik..."
             className={`w-full rounded-md border py-1.5 pl-8.5 pr-7 text-xs tracking-tight outline-none transition-all ${searchInputStyle}`}
           />
-          {query && (
-            <button
-              type="button"
-              onClick={() => onChangeQuery("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-200 cursor-pointer p-0.5"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+          {isSearching ? (
+            <output className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-stone-400">
+              <Loader2
+                aria-hidden="true"
+                className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+              />
+              <span className="sr-only">
+                Sedang mencari emiten atau investor
+              </span>
+            </output>
+          ) : (
+            query && (
+              <button
+                type="button"
+                aria-label="Hapus pencarian"
+                onClick={() => onChangeQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-200 cursor-pointer p-0.5"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )
           )}
         </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 
 interface HomePageProps {
   onNavigateTab: (tab: "news" | "network") => void;
@@ -43,9 +44,13 @@ export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
 
       {/* 4. Action Text Link (Centered, No Capsule, Subtle Blur Effect) */}
       <div className="mt-8 flex justify-center items-center w-full">
-        <button
-          type="button"
-          onClick={() => onNavigateTab("news")}
+        <Link
+          href="/?tab=news"
+          prefetch={false}
+          onNavigate={(event) => {
+            event.preventDefault();
+            onNavigateTab("news");
+          }}
           className={`group inline-flex items-center justify-center gap-1.5 py-2 text-sm font-medium tracking-wide transition-all duration-300 cursor-pointer ${
             isDark
               ? "text-stone-400 hover:text-stone-100 drop-shadow-[0_0_8px_rgba(255,255,255,0.1)] hover:drop-shadow-[0_0_14px_rgba(255,255,255,0.45)]"
@@ -54,8 +59,42 @@ export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
         >
           <span>Mulai Baca Berita</span>
           <ChevronRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 text-stone-400 group-hover:text-stone-100" />
-        </button>
+        </Link>
       </div>
+      <section
+        aria-labelledby="panduan-riset"
+        className={`mt-10 border-t pt-6 ${isDark ? "border-stone-800" : "border-stone-200"}`}
+      >
+        <h2 id="panduan-riset" className="text-lg font-bold">
+          Panduan riset emiten BEI
+        </h2>
+        <ul className="mt-4 grid gap-5 sm:grid-cols-2">
+          <li>
+            <Link
+              href="/analisis-saham"
+              className="text-sm font-semibold underline-offset-4 hover:underline"
+            >
+              Cara analisis saham Indonesia
+            </Link>
+            <p className={`mt-1 text-sm ${subTextColor}`}>
+              Gunakan laporan keuangan dan keterbukaan informasi untuk menilai
+              dampak berita terhadap emiten.
+            </p>
+          </li>
+          <li>
+            <Link
+              href="/kepemilikan-saham"
+              className="text-sm font-semibold underline-offset-4 hover:underline"
+            >
+              Cara cek kepemilikan saham emiten
+            </Link>
+            <p className={`mt-1 text-sm ${subTextColor}`}>
+              Baca persentase pemegang saham dan telusuri hubungan kepemilikan
+              melalui contoh BBCA.
+            </p>
+          </li>
+        </ul>
+      </section>
     </div>
   );
 }

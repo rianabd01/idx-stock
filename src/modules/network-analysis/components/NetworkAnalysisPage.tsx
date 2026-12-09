@@ -1,21 +1,38 @@
 "use client";
 
 import { Loader2, Lock, LogIn, Minus, Plus, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { GraphTheme } from "../helpers/graphStyles";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type GraphTheme, getNetworkNodeColor } from "../helpers/graphStyles";
+import { positionNetworkNodes } from "../helpers/networkLayout";
 import { useNetworkGraph, useNodeSearch, useSelectedNode } from "../hooks";
 import {
   getNetworkSubgraph,
   trackSourceVisit,
 } from "../services/networkAnalysisApi";
-import type { NetworkNode } from "../types";
+import type { NetworkGraphResponse, NetworkNode } from "../types";
+import { GraphRenderBoundary } from "./GraphRenderBoundary";
 import { GraphToolbar } from "./GraphToolbar";
 import { NetworkGraph } from "./NetworkGraph";
 import { NodeDetailPanel } from "./NodeDetailPanel";
 
+function GraphRendererLoading() {
+  return (
+    <output className="grid h-full place-items-center text-xs">
+      Memuat visualisasi…
+    </output>
+  );
+}
+
+const SigmaNetworkGraph = dynamic(() => import("./SigmaNetworkGraph"), {
+  ssr: false,
+  loading: GraphRendererLoading,
+});
+
 interface NetworkAnalysisPageProps {
   initialNodeId?: string | null;
   theme?: GraphTheme;
+  isCheckingSession?: boolean;
   isLoggedIn?: boolean;
   userToken?: string;
   onOpenLogin?: () => void;
@@ -24,6 +41,7 @@ interface NetworkAnalysisPageProps {
 export function NetworkAnalysisPage({
   initialNodeId,
   theme = "dark",
+  isCheckingSession = false,
   isLoggedIn = true,
   userToken,
   onOpenLogin = () => {},
@@ -31,21 +49,50 @@ export function NetworkAnalysisPage({
   const [relationshipDepth, setRelationshipDepth] = useState(1);
   const [appliedDepth, setAppliedDepth] = useState(1);
   const [zoomPercent, setZoomPercent] = useState(50);
+  const [subgraph, setSubgraph] = useState<NetworkGraphResponse | null>(null);
   const [isSubgraphLoading, setIsSubgraphLoading] = useState(false);
+  const [subgraphError, setSubgraphError] = useState<string | null>(null);
   const requestSeqRef = useRef(0);
   const handledInitialNodeRef = useRef<string | null>(null);
   const isMountedRef = useRef(true);
+  const canLoadGraph = isLoggedIn && !isCheckingSession;
 
-  const { data, error, isLoading, progress, setData } = useNetworkGraph({
-    enabled: isLoggedIn,
+  const {
+    data: overview,
+    error,
+    isLoading,
+    progress,
+  } = useNetworkGraph({
+    enabled: canLoadGraph,
     token: userToken,
   });
-  const { query, results, setQuery } = useNodeSearch({
-    enabled: isLoggedIn,
+  const { isSearching, query, results, setQuery } = useNodeSearch({
+    enabled: canLoadGraph,
     token: userToken,
   });
-  const { relationships, selectedNode, selectedNodeId, setSelectedNodeId } =
-    useSelectedNode(data?.nodes, data?.edges, appliedDepth);
+  const data = subgraph ?? overview;
+  const {
+    distances,
+    relationships,
+    selectedNode,
+    selectedNodeId,
+    setSelectedNodeId,
+  } = useSelectedNode(data?.nodes, data?.edges, appliedDepth);
+  const visibleEdges = selectedNodeId ? relationships : data?.edges;
+  const visibleNodes = useMemo(() => {
+    if (!data) return [];
+
+    let nodes = data.nodes;
+    if (selectedNodeId || visibleEdges?.length) {
+      const ids = new Set(distances.keys());
+      for (const { source, target } of visibleEdges ?? []) {
+        ids.add(source);
+        ids.add(target);
+      }
+      nodes = nodes.filter(({ id }) => ids.has(id));
+    }
+    return positionNetworkNodes(nodes, visibleEdges ?? [], distances);
+  }, [data, distances, selectedNodeId, visibleEdges]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -54,17 +101,28 @@ export function NetworkAnalysisPage({
     };
   }, []);
 
+  useEffect(() => {
+    if (isLoggedIn) return;
+    requestSeqRef.current += 1;
+    handledInitialNodeRef.current = null;
+    setSelectedNodeId(null);
+    setSubgraph(null);
+    setSubgraphError(null);
+    setIsSubgraphLoading(false);
+  }, [isLoggedIn, setSelectedNodeId]);
+
   const selectNodeAndLoadSubgraph = useCallback(
     async (targetNodeId: string, depth: number) => {
-      if (!isLoggedIn) {
+      if (!canLoadGraph) {
         return;
       }
 
       const requestId = ++requestSeqRef.current;
       setIsSubgraphLoading(true);
+      setSubgraphError(null);
 
       try {
-        const subgraph = await getNetworkSubgraph(
+        const nextGraph = await getNetworkSubgraph(
           targetNodeId,
           depth,
           undefined,
@@ -75,8 +133,14 @@ export function NetworkAnalysisPage({
           return;
         }
 
-        setData(subgraph);
+        if (!nextGraph.nodes.some((node) => node.id === targetNodeId)) {
+          setSubgraphError("Emiten atau investor tidak ditemukan.");
+          return;
+        }
+
+        setSubgraph(nextGraph);
         setAppliedDepth(depth);
+        setZoomPercent(50);
         setSelectedNodeId(targetNodeId);
       } catch {
         if (!isMountedRef.current || requestId !== requestSeqRef.current) {
@@ -85,15 +149,17 @@ export function NetworkAnalysisPage({
 
         if (data?.nodes.some((node) => node.id === targetNodeId)) {
           setAppliedDepth(depth);
+          setZoomPercent(50);
           setSelectedNodeId(targetNodeId);
         }
+        setSubgraphError("Gagal memuat jaringan relasi dari server.");
       } finally {
         if (isMountedRef.current && requestId === requestSeqRef.current) {
           setIsSubgraphLoading(false);
         }
       }
     },
-    [data?.nodes, isLoggedIn, setData, setSelectedNodeId, userToken],
+    [canLoadGraph, data?.nodes, setSelectedNodeId, userToken],
   );
 
   const handleSelectNode = useCallback(
@@ -101,6 +167,9 @@ export function NetworkAnalysisPage({
       if (!nodeId) {
         requestSeqRef.current += 1;
         setIsSubgraphLoading(false);
+        setSubgraphError(null);
+        setSubgraph(null);
+        setZoomPercent(50);
         setSelectedNodeId(null);
         return;
       }
@@ -138,7 +207,7 @@ export function NetworkAnalysisPage({
       return;
     }
 
-    if (!isLoggedIn || !data?.nodes?.length) {
+    if (!canLoadGraph || !overview) {
       return;
     }
 
@@ -147,7 +216,7 @@ export function NetworkAnalysisPage({
     }
 
     const clean = initialNodeId.toUpperCase().trim();
-    const matched = data.nodes.find(
+    const matched = overview.nodes.find(
       (n) =>
         n.id.toUpperCase() === clean ||
         n.id.toUpperCase() === `COMPANY:${clean}` ||
@@ -155,12 +224,14 @@ export function NetworkAnalysisPage({
     );
 
     handledInitialNodeRef.current = initialNodeId;
-    const targetId = matched ? matched.id : initialNodeId;
+    const targetId =
+      matched?.id ??
+      (clean.includes(":") ? initialNodeId.trim() : `company:${clean}`);
     void selectNodeAndLoadSubgraph(targetId, relationshipDepth);
   }, [
-    data?.nodes,
+    canLoadGraph,
     initialNodeId,
-    isLoggedIn,
+    overview,
     relationshipDepth,
     selectNodeAndLoadSubgraph,
   ]);
@@ -188,6 +259,22 @@ export function NetworkAnalysisPage({
   const controlWidgetBg = isDark
     ? "border-stone-800 bg-stone-950/90 text-stone-100 shadow-xl backdrop-blur-md"
     : "border-stone-200 bg-white/95 text-stone-900 shadow-xl backdrop-blur-md";
+
+  if (isCheckingSession) {
+    return (
+      <main
+        className={`grid min-h-[calc(100dvh-3.25rem)] w-full place-items-center ${shellClass}`}
+      >
+        <output className="flex items-center gap-2 text-xs">
+          <Loader2
+            aria-hidden="true"
+            className="h-4 w-4 animate-spin motion-reduce:animate-none"
+          />
+          Memeriksa sesi…
+        </output>
+      </main>
+    );
+  }
 
   // 1. Gated / Locked State if user is not logged in
   if (!isLoggedIn) {
@@ -238,7 +325,7 @@ export function NetworkAnalysisPage({
   }
 
   // 2. Loading State
-  if (isLoading) {
+  if (isLoading || (!data && !error)) {
     const percent = progress?.percent ?? 0;
 
     return (
@@ -295,38 +382,73 @@ export function NetworkAnalysisPage({
     );
   }
 
+  const graphProps = {
+    nodes: visibleNodes,
+    edges: visibleEdges ?? data.edges,
+    onSelectNode: handleSelectNode,
+    selectedNodeId,
+    theme,
+  };
+  const zoomProps = { zoomPercent, onChangeZoomPercent: setZoomPercent };
+
   return (
     <div
       className={`relative h-[calc(100dvh-3.25rem)] w-full overflow-hidden select-none ${shellClass}`}
     >
-      {/* 1. Cytoscape Graph Canvas */}
-      <div className="absolute inset-0">
-        <NetworkGraph
-          edges={data.edges}
-          nodes={data.nodes}
-          onChangeZoomPercent={setZoomPercent}
-          onSelectNode={handleSelectNode}
-          relationshipDepth={appliedDepth}
-          selectedNodeId={selectedNodeId}
-          theme={theme}
-          zoomPercent={zoomPercent}
-        />
+      <div
+        className={`absolute inset-0 ${selectedNode ? "lg:right-[26rem] lg:top-28" : ""}`}
+      >
+        {data.nodes.length === 0 ? (
+          <div className="grid h-full place-items-center text-sm">
+            Data kepemilikan belum tersedia.
+          </div>
+        ) : (
+          <GraphRenderBoundary
+            fallback={<NetworkGraph {...graphProps} {...zoomProps} />}
+          >
+            <SigmaNetworkGraph {...graphProps} {...zoomProps} />
+          </GraphRenderBoundary>
+        )}
       </div>
 
       {/* 2. Independent Floating Overlays - Mobile Max Width & Tablet/Desktop Positioned */}
 
       {/* A. Top Search & Relationship Depth Toolbar */}
       <div className="absolute top-4 inset-x-4 sm:inset-x-auto sm:left-6 sm:top-6 md:left-8 md:top-8 z-20 pointer-events-auto sm:w-88 max-w-full flex flex-col gap-2">
-        <GraphToolbar
-          onChangeQuery={setQuery}
-          onChangeRelationshipDepth={handleChangeRelationshipDepth}
-          onSelectNode={handleSelectSearchResult}
-          query={query}
-          relationshipDepth={relationshipDepth}
-          results={results}
-          theme={theme}
-          versions={data.versions}
-        />
+        <div className="relative z-10">
+          <GraphToolbar
+            isSearching={isSearching}
+            onChangeQuery={setQuery}
+            onChangeRelationshipDepth={handleChangeRelationshipDepth}
+            onSelectNode={handleSelectSearchResult}
+            query={query}
+            relationshipDepth={relationshipDepth}
+            results={results}
+            theme={theme}
+            versions={data.versions}
+          />
+        </div>
+
+        <div
+          className={`flex w-fit items-center gap-3 rounded-lg border px-2.5 py-1.5 text-xs ${controlWidgetBg}`}
+        >
+          <span className="flex items-center gap-1">
+            <span
+              className="size-2 rounded-full"
+              style={{ backgroundColor: getNetworkNodeColor("company", theme) }}
+            />
+            Emiten
+          </span>
+          <span className="flex items-center gap-1">
+            <span
+              className="size-2 rounded-full"
+              style={{
+                backgroundColor: getNetworkNodeColor("investor", theme),
+              }}
+            />
+            Investor
+          </span>
+        </div>
 
         {isSubgraphLoading && (
           <div
@@ -336,57 +458,66 @@ export function NetworkAnalysisPage({
             <span>Memuat jaringan relasi...</span>
           </div>
         )}
+        {subgraphError && (
+          <output
+            className={`rounded-lg border px-3 py-1.5 text-xs ${controlWidgetBg}`}
+          >
+            {subgraphError}
+          </output>
+        )}
       </div>
 
       {/* B. Stable Fixed Zoom Controls (Hidden on mobile touch devices, shown on sm+) */}
-      <div
-        className={`hidden sm:flex absolute bottom-6 left-6 md:bottom-8 md:left-8 z-20 pointer-events-auto items-center gap-1.5 rounded-lg border p-1.5 ${controlWidgetBg}`}
-      >
-        <button
-          type="button"
-          title="Perkecil (Zoom Out)"
-          onClick={() => setZoomPercent((prev) => Math.max(0, prev - 10))}
-          className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
-            isDark
-              ? "hover:bg-stone-900 text-stone-300"
-              : "hover:bg-stone-100 text-stone-700"
-          }`}
+      {data.nodes.length > 0 && (
+        <div
+          className={`hidden sm:flex absolute bottom-6 left-6 md:bottom-8 md:left-8 z-20 pointer-events-auto items-center gap-1.5 rounded-lg border p-1.5 ${controlWidgetBg}`}
         >
-          <Minus className="h-3.5 w-3.5" />
-        </button>
+          <button
+            type="button"
+            title="Perkecil (Zoom Out)"
+            onClick={() => setZoomPercent((prev) => Math.max(0, prev - 10))}
+            className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
+              isDark
+                ? "hover:bg-stone-900 text-stone-300"
+                : "hover:bg-stone-100 text-stone-700"
+            }`}
+          >
+            <Minus className="h-3.5 w-3.5" />
+          </button>
 
-        <span className="w-11 text-center text-xs font-bold tabular-nums">
-          {zoomPercent}%
-        </span>
+          <span className="w-11 text-center text-xs font-bold tabular-nums">
+            {zoomPercent}%
+          </span>
 
-        <button
-          type="button"
-          title="Perbesar (Zoom In)"
-          onClick={() => setZoomPercent((prev) => Math.min(100, prev + 10))}
-          className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
-            isDark
-              ? "hover:bg-stone-900 text-stone-300"
-              : "hover:bg-stone-100 text-stone-700"
-          }`}
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </button>
+          <button
+            type="button"
+            title="Perbesar (Zoom In)"
+            onClick={() => setZoomPercent((prev) => Math.min(100, prev + 10))}
+            className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
+              isDark
+                ? "hover:bg-stone-900 text-stone-300"
+                : "hover:bg-stone-100 text-stone-700"
+            }`}
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
 
-        <div className="h-4 w-px bg-stone-300 dark:bg-stone-800 mx-0.5" />
+          <div className="h-4 w-px bg-stone-300 dark:bg-stone-800 mx-0.5" />
 
-        <button
-          type="button"
-          title="Reset Zoom (50%)"
-          onClick={() => setZoomPercent(50)}
-          className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
-            isDark
-              ? "hover:bg-stone-900 text-stone-300"
-              : "hover:bg-stone-100 text-stone-700"
-          }`}
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-        </button>
-      </div>
+          <button
+            type="button"
+            title="Reset Zoom (50%)"
+            onClick={() => setZoomPercent(50)}
+            className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
+              isDark
+                ? "hover:bg-stone-900 text-stone-300"
+                : "hover:bg-stone-100 text-stone-700"
+            }`}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* C. Node Detail Panel - Mobile Max-Width Bottom Sheet & Desktop Right Drawer */}
       {selectedNode && (

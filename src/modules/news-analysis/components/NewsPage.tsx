@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, ChevronDown, Loader2, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useNewsFeed } from "../hooks/useNewsFeed";
 import type { ImpactedTicker, NewsArticle, NewsFilterState } from "../types";
@@ -70,6 +71,21 @@ export function NewsPage({
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col px-4 sm:px-6 md:px-8 py-6 md:py-8 gap-6">
+      <header className="space-y-2">
+        <h1 className="text-2xl leading-tight font-bold md:text-3xl">
+          Berita Saham Indonesia dan Dampak Emiten
+        </h1>
+        <p
+          className={`text-sm ${theme === "dark" ? "text-stone-300" : "text-stone-600"}`}
+        >
+          Klik kode saham di kartu berita untuk melihat alasan emiten itu
+          dikaitkan dengan berita. Pelajari langkah selanjutnya di{" "}
+          <Link className="underline underline-offset-4" href="/analisis-saham">
+            panduan analisis saham
+          </Link>
+          .
+        </p>
+      </header>
       {/* Search & Real Sector Filter */}
       <NewsFilterBar
         availableSectors={sectors}

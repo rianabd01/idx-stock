@@ -134,6 +134,7 @@ export async function getNetworkGraph(
 export async function searchNetworkNodes(
   query: string,
   token?: string,
+  signal?: AbortSignal,
 ): Promise<NetworkNode[]> {
   const headers = getAuthHeaders(token);
   const response = await fetch(
@@ -141,6 +142,7 @@ export async function searchNetworkNodes(
     {
       headers,
       credentials: "include",
+      signal,
     },
   );
 

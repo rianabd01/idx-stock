@@ -148,9 +148,10 @@ Untuk Netlify/Vercel, set environment variable:
 
 ```env
 NEXT_PUBLIC_API_BASE_URL=https://101-32-249-2.sslip.io
+NEXT_PUBLIC_SITE_URL=https://idx-stock.rianabd.art
 ```
 
-Setelah env berubah, redeploy frontend karena value `NEXT_PUBLIC_*` dibaca saat build.
+`NEXT_PUBLIC_SITE_URL` menentukan domain canonical, sitemap, dan metadata berbagi. Setel ke domain publik utama. Setelah env berubah, redeploy frontend karena value `NEXT_PUBLIC_*` dibaca saat build.
 
 ## Troubleshooting
 

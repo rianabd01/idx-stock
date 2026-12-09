@@ -12,51 +12,42 @@ interface UseNodeSearchOptions {
 export function useNodeSearch(options: UseNodeSearchOptions = {}) {
   const { enabled = true, token } = options;
   const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [results, setResults] = useState<NetworkNode[]>([]);
+  const [completed, setCompleted] = useState<{
+    term: string;
+    token?: string;
+    nodes: NetworkNode[];
+  } | null>(null);
+  const term = query.trim();
+  const hasResults =
+    enabled && completed?.term === term && completed.token === token;
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      setDebouncedQuery(query.trim());
+    setCompleted(null);
+    if (!enabled || !term) return;
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(async () => {
+      let nodes: NetworkNode[] = [];
+
+      try {
+        nodes = await searchNetworkNodes(term, token, controller.signal);
+      } catch {
+        // Keep the autocomplete empty when the search fails.
+      }
+
+      if (!controller.signal.aborted) setCompleted({ term, token, nodes });
     }, 250);
 
     return () => {
       window.clearTimeout(timeoutId);
+      controller.abort();
     };
-  }, [query]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function search() {
-      if (!enabled || !debouncedQuery) {
-        setResults([]);
-        return;
-      }
-
-      try {
-        const nodes = await searchNetworkNodes(debouncedQuery, token);
-        if (isMounted) {
-          setResults(nodes);
-        }
-      } catch {
-        if (isMounted) {
-          setResults([]);
-        }
-      }
-    }
-
-    search();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [debouncedQuery, enabled, token]);
+  }, [enabled, term, token]);
 
   return {
-    debouncedQuery,
     query,
-    results,
+    isSearching: enabled && Boolean(term) && !hasResults,
+    results: hasResults ? completed.nodes : [],
     setQuery,
   };
 }

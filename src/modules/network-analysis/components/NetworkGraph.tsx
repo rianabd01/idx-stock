@@ -2,6 +2,7 @@
 
 import cytoscape, { type Core } from "cytoscape";
 import { useEffect, useRef } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
 import { toCytoscapeElements } from "../helpers/cytoscapeElements";
 import { graphLayout } from "../helpers/graphLayout";
 import { getGraphStyles } from "../helpers/graphStyles";
@@ -23,6 +24,7 @@ export function NetworkGraph({
   theme,
   zoomPercent,
 }: SigmaNetworkGraphProps) {
+  const { locale, m } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<{ cy: Core; baseZoom: number } | null>(null);
   const settingsRef = useRef({
@@ -50,7 +52,12 @@ export function NetworkGraph({
     const settings = settingsRef.current;
     const cy = cytoscape({
       container,
-      elements: toCytoscapeElements(nodes, edges, settings.selectedNodeId),
+      elements: toCytoscapeElements(
+        nodes,
+        edges,
+        settings.selectedNodeId,
+        locale,
+      ),
       layout: graphLayout,
       style: getGraphStyles(settings.theme),
       autoungrabify: true,
@@ -92,7 +99,7 @@ export function NetworkGraph({
       container.style.cursor = "";
       cy.destroy();
     };
-  }, [edges, nodes]);
+  }, [edges, locale, nodes]);
 
   useEffect(() => {
     rendererRef.current?.cy.style(getGraphStyles(theme));
@@ -113,7 +120,7 @@ export function NetworkGraph({
     <section
       ref={containerRef}
       className="h-full w-full"
-      aria-label="Graf kepemilikan 2D"
+      aria-label={m.graph.canvas}
     />
   );
 }

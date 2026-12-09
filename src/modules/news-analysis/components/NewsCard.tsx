@@ -1,6 +1,8 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatMessage } from "@/i18n/messages";
 import type { ImpactedTicker, NewsArticle } from "../types";
 
 interface NewsCardProps {
@@ -26,6 +28,7 @@ export function NewsCard({
   theme = "dark",
   onSelectTicker,
 }: NewsCardProps) {
+  const { m } = useI18n();
   const isDark = theme === "dark";
 
   const metaColor = isDark ? "text-stone-400" : "text-stone-500";
@@ -42,7 +45,7 @@ export function NewsCard({
 
   const fullArticleUrl = article.url || article.sourceUrl;
   const domainUrl = getDomainUrl(fullArticleUrl);
-  const sourceName = article.source || "Media";
+  const sourceName = article.source || m.news.media;
   const hasTickers =
     article.impactedTickers && article.impactedTickers.length > 0;
   const isNotRelevant = !hasTickers && article.relevance === "not_relevant";
@@ -61,7 +64,10 @@ export function NewsCard({
               href={domainUrl}
               target="_blank"
               rel="noopener noreferrer"
-              title={`Kunjungi ${sourceName} (${domainUrl})`}
+              title={formatMessage(m.news.visitSource, {
+                name: sourceName,
+                url: domainUrl,
+              })}
               className={`flex items-center gap-1 font-semibold transition-colors ${sourceColor}`}
             >
               <span>{sourceName}</span>
@@ -80,8 +86,8 @@ export function NewsCard({
             href={fullArticleUrl}
             target="_blank"
             rel="noopener noreferrer"
-            title="Buka artikel sumber asli"
-            aria-label="Buka artikel sumber asli"
+            title={m.news.openSource}
+            aria-label={m.news.openSource}
             className={`flex items-center p-1 transition-colors ${
               isDark
                 ? "text-stone-400 hover:text-stone-200"
@@ -113,7 +119,7 @@ export function NewsCard({
           <span
             className={`text-[11px] font-medium ${isDark ? "text-stone-500" : "text-stone-400"}`}
           >
-            Saham terdampak:
+            {m.news.affectedStocks}
           </span>
           {hasTickers ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +128,10 @@ export function NewsCard({
                   type="button"
                   key={item.ticker}
                   onClick={() => onSelectTicker(item, article)}
-                  title={`Lihat analisis dampak ${item.ticker} (${item.name})`}
+                  title={formatMessage(m.news.impactDetails, {
+                    ticker: item.ticker,
+                    name: item.name,
+                  })}
                   className={`text-xs font-semibold cursor-pointer transition-all duration-100 ${tickerStyle}`}
                 >
                   ${item.ticker}

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import type { PasswordModalMode } from "@/hooks/useAuth";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface PasswordModalProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ export function PasswordModal({
   userEmail,
   theme = "dark",
 }: PasswordModalProps) {
+  const { m } = useI18n();
   const isDark = theme === "dark";
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -76,17 +78,17 @@ export function PasswordModal({
     setError(null);
 
     if (mode === "change" && !currentPassword) {
-      setError("Password saat ini wajib diisi.");
+      setError(m.auth.currentRequired);
       return;
     }
 
     if (newPassword.length < 6) {
-      setError("Password baru minimal harus 6 karakter.");
+      setError(m.auth.passwordTooShort);
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError("Konfirmasi password baru tidak cocok.");
+      setError(m.auth.confirmationMismatch);
       return;
     }
 
@@ -101,7 +103,7 @@ export function PasswordModal({
           onClose();
         }, 1200);
       } else {
-        setError(res.error || "Gagal mengatur kata sandi.");
+        setError(res.error || m.auth.setFailed);
       }
     } else {
       const res = await onChangePassword(currentPassword, newPassword);
@@ -112,7 +114,7 @@ export function PasswordModal({
           onClose();
         }, 1200);
       } else {
-        setError(res.error || "Gagal memperbarui kata sandi.");
+        setError(res.error || m.auth.changeFailed);
       }
     }
   };
@@ -141,7 +143,7 @@ export function PasswordModal({
     >
       <button
         type="button"
-        aria-label="Tutup dialog"
+        aria-label={m.common.closeDialog}
         onClick={onClose}
         className="fixed inset-0 cursor-default"
       />
@@ -155,19 +157,19 @@ export function PasswordModal({
             <KeyRound className="h-4 w-4 text-red-500 shrink-0" />
             <div>
               <h3 className="font-bold text-sm tracking-tight">
-                {mode === "set" ? "Atur Kata Sandi" : "Ganti Kata Sandi"}
+                {mode === "set" ? m.shell.setPassword : m.shell.changePassword}
               </h3>
               <p className={`text-[11px] ${subTextColor}`}>
                 {mode === "set"
-                  ? "Buat kata sandi untuk login via email."
-                  : userEmail || "Perbarui kata sandi akun Anda."}
+                  ? m.auth.createForEmail
+                  : userEmail || m.auth.updatePassword}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            title="Tutup (ESC)"
+            title={m.common.closeEscape}
             className={`p-1 transition-colors cursor-pointer ${
               isDark
                 ? "text-stone-400 hover:text-stone-200"
@@ -190,9 +192,7 @@ export function PasswordModal({
                 isDark ? "text-emerald-400" : "text-emerald-600"
               }`}
             >
-              {mode === "set"
-                ? "Kata sandi berhasil disimpan!"
-                : "Kata sandi berhasil diperbarui!"}
+              {mode === "set" ? m.auth.saved : m.auth.updated}
             </p>
           </div>
         ) : (
@@ -213,7 +213,7 @@ export function PasswordModal({
                   htmlFor="current-password"
                   className="text-xs font-semibold"
                 >
-                  Password Saat Ini
+                  {m.auth.currentPassword}
                 </label>
                 <div className="relative">
                   <input
@@ -222,7 +222,7 @@ export function PasswordModal({
                     required
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Masukkan password lama"
+                    placeholder={m.auth.currentPlaceholder}
                     className={`w-full rounded-sm border py-1.5 pl-3 pr-8 text-xs tracking-tight outline-none transition-colors ${inputBg}`}
                   />
                   <button
@@ -243,7 +243,7 @@ export function PasswordModal({
             {/* New Password */}
             <div className="flex flex-col gap-1">
               <label htmlFor="new-password" className="text-xs font-semibold">
-                {mode === "change" ? "Password Baru" : "Kata Sandi Baru"}
+                {mode === "change" ? m.auth.newPassword : m.auth.newPassword}
               </label>
               <div className="relative">
                 <input
@@ -252,7 +252,7 @@ export function PasswordModal({
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimal 6 karakter"
+                  placeholder={m.auth.minimum}
                   className={`w-full rounded-sm border py-1.5 pl-3 pr-8 text-xs tracking-tight outline-none transition-colors ${inputBg}`}
                 />
                 <button
@@ -275,7 +275,7 @@ export function PasswordModal({
                 htmlFor="confirm-password"
                 className="text-xs font-semibold"
               >
-                Konfirmasi Password Baru
+                {m.auth.confirmPassword}
               </label>
               <input
                 id="confirm-password"
@@ -283,7 +283,7 @@ export function PasswordModal({
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Ulangi password baru"
+                placeholder={m.auth.repeatPassword}
                 className={`rounded-sm border px-3 py-1.5 text-xs tracking-tight outline-none transition-colors ${inputBg}`}
               />
             </div>
@@ -300,10 +300,10 @@ export function PasswordModal({
               <Lock className="h-3.5 w-3.5" />
               <span>
                 {isSubmitting
-                  ? "Menyimpan..."
+                  ? m.auth.saving
                   : mode === "set"
-                    ? "Simpan Kata Sandi"
-                    : "Perbarui Kata Sandi"}
+                    ? m.auth.savePassword
+                    : m.auth.updateButton}
               </span>
             </button>
           </form>

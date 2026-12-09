@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar, Filter, RotateCcw, Search, X } from "lucide-react";
+import { useI18n } from "@/i18n/I18nProvider";
 import type { DatePresetType, NewsFilterState } from "../types";
 
 interface NewsFilterBarProps {
@@ -27,6 +28,7 @@ export function NewsFilterBar({
   availableSectors,
   theme = "dark",
 }: NewsFilterBarProps) {
+  const { m } = useI18n();
   const isDark = theme === "dark";
   const isFiltered =
     filter.query !== "" ||
@@ -106,7 +108,7 @@ export function NewsFilterBar({
           onChange={(e) =>
             onChangeFilter((prev) => ({ ...prev, query: e.target.value }))
           }
-          placeholder="Cari berita atau ticker saham (e.g. MEDC, kurs dolar)..."
+          placeholder={m.news.searchPlaceholder}
           className={`w-full rounded-md border py-2 pl-9.5 pr-8 text-xs tracking-tight outline-none transition-all ${searchInputStyle}`}
         />
         {filter.query && (
@@ -123,7 +125,7 @@ export function NewsFilterBar({
       {/* 2. Active Ticker Chip (if filtered by specific ticker) */}
       {filter.selectedTicker && (
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-stone-400">Filter Ticker:</span>
+          <span className="text-stone-400">{m.news.tickerFilter}</span>
           <span
             className={`flex items-center gap-1 px-2 py-0.5 text-xs font-bold rounded ${
               isDark
@@ -151,7 +153,7 @@ export function NewsFilterBar({
           <div className="flex items-center gap-1 mr-1 text-stone-400 text-xs shrink-0">
             <Calendar className="h-3.5 w-3.5" />
             <span className="hidden sm:inline text-[11px] font-medium">
-              Tanggal:
+              {m.news.publishDate}
             </span>
           </div>
 
@@ -168,7 +170,7 @@ export function NewsFilterBar({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            Semua
+            {m.common.all}
           </button>
 
           <button
@@ -184,7 +186,7 @@ export function NewsFilterBar({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            Hari Ini
+            {m.news.today}
           </button>
 
           <button
@@ -200,7 +202,7 @@ export function NewsFilterBar({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            7 Hari
+            {m.news.last7Days}
           </button>
 
           <button
@@ -216,7 +218,7 @@ export function NewsFilterBar({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            30 Hari
+            {m.news.last30Days}
           </button>
 
           <button
@@ -232,7 +234,7 @@ export function NewsFilterBar({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            Kustom
+            {m.news.customRange}
           </button>
         </div>
 
@@ -242,13 +244,13 @@ export function NewsFilterBar({
             <div className="flex items-center gap-1 mr-1 text-stone-400 text-xs shrink-0">
               <Filter className="h-3.5 w-3.5" />
               <span className="hidden sm:inline text-[11px] font-medium">
-                Data:
+                {m.news.relevance}
               </span>
             </div>
             {(
               [
-                { value: "relevant", label: "Relevan" },
-                { value: "all", label: "Semua" },
+                { value: "relevant", label: m.news.relevant },
+                { value: "all", label: m.common.all },
               ] as const
             ).map((opt) => (
               <button
@@ -286,7 +288,7 @@ export function NewsFilterBar({
                     dateFrom: e.target.value || null,
                   }))
                 }
-                title="Tanggal Mulai"
+                title={m.news.startDate}
                 className={`rounded border px-2 py-1 text-xs outline-none transition-colors cursor-pointer ${dateInputStyle}`}
               />
               <span className="text-stone-400 text-xs">-</span>
@@ -299,7 +301,7 @@ export function NewsFilterBar({
                     dateTo: e.target.value || null,
                   }))
                 }
-                title="Tanggal Akhir"
+                title={m.news.endDate}
                 className={`rounded border px-2 py-1 text-xs outline-none transition-colors cursor-pointer ${dateInputStyle}`}
               />
             </div>
@@ -325,7 +327,7 @@ export function NewsFilterBar({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            Semua Sektor
+            {m.news.allSectors}
           </button>
 
           {availableSectors.map((sectorName) => {
@@ -364,7 +366,7 @@ export function NewsFilterBar({
             }`}
           >
             <RotateCcw className="h-3 w-3" />
-            <span className="hidden sm:inline">Reset</span>
+            <span className="hidden sm:inline">{m.news.reset}</span>
           </button>
         )}
       </div>

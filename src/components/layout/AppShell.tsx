@@ -15,12 +15,15 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { AuthUser } from "@/hooks/useAuth";
 import type { ThemeMode } from "@/hooks/useThemeMode";
+import { useI18n } from "@/i18n/I18nProvider";
+import { alternateLocale, languageNames, paths } from "@/lib/locales";
 
 export type NavTabId = "home" | "news" | "network";
 
 interface AppShellProps {
   activeTab: NavTabId;
   isCheckingSession: boolean;
+  languageHref: string;
   onChangeTab: (tab: NavTabId) => void;
   selectedTickerForNetwork: string | null;
   theme: "dark" | "light";
@@ -37,6 +40,7 @@ interface AppShellProps {
 export function AppShell({
   activeTab,
   isCheckingSession,
+  languageHref,
   onChangeTab,
   selectedTickerForNetwork,
   theme,
@@ -49,6 +53,9 @@ export function AppShell({
   onLogout,
   children,
 }: AppShellProps) {
+  const { locale, m } = useI18n();
+  const homePath = paths.home[locale];
+  const alternate = alternateLocale(locale);
   const isDark = theme === "dark";
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -113,7 +120,7 @@ export function AppShell({
       >
         {/* Brand (Click to Homepage) */}
         <Link
-          href="/"
+          href={homePath}
           onNavigate={(event) => {
             event.preventDefault();
             onChangeTab("home");
@@ -130,11 +137,11 @@ export function AppShell({
 
         {/* Center: Minimalist Text Navigation with horizontal scroll on mobile */}
         <nav
-          aria-label="Navigasi Menu"
+          aria-label={m.shell.navigation}
           className="flex items-center gap-3.5 sm:gap-6 text-xs font-medium overflow-x-auto no-scrollbar mx-2"
         >
           <Link
-            href="/"
+            href={homePath}
             onNavigate={(event) => {
               event.preventDefault();
               onChangeTab("home");
@@ -150,11 +157,11 @@ export function AppShell({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            Beranda
+            {m.shell.home}
           </Link>
 
           <Link
-            href="/?tab=news"
+            href={`${homePath}?tab=news`}
             prefetch={false}
             onNavigate={(event) => {
               event.preventDefault();
@@ -171,11 +178,11 @@ export function AppShell({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            Berita & Dampak
+            {m.shell.news}
           </Link>
 
           <Link
-            href="/?tab=network"
+            href={`${homePath}?tab=network`}
             prefetch={false}
             onNavigate={(event) => {
               event.preventDefault();
@@ -192,7 +199,7 @@ export function AppShell({
                   : "text-stone-500 hover:text-stone-900"
             }`}
           >
-            <span>Grafik</span>
+            <span>{m.shell.graph}</span>
             {selectedTickerForNetwork && (
               <span className="text-[10px] font-bold text-red-500 hidden sm:inline">
                 ({selectedTickerForNetwork})
@@ -206,8 +213,8 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setIsSettingsOpen((prev) => !prev)}
-            title="Pengaturan"
-            aria-label="Buka Pengaturan"
+            title={m.shell.settings}
+            aria-label={m.shell.openSettings}
             aria-expanded={isSettingsOpen}
             className={`flex items-center gap-1.5 p-2 transition-colors cursor-pointer ${
               isDark
@@ -229,12 +236,12 @@ export function AppShell({
                   <span
                     className={`text-[10px] uppercase font-bold tracking-wider ${subTextColor}`}
                   >
-                    Akun Pengguna
+                    {m.shell.account}
                   </span>
 
                   {isCheckingSession ? (
                     <output className={`text-xs ${subTextColor}`}>
-                      Memeriksa sesi…
+                      {m.common.checkingSession}
                     </output>
                   ) : user ? (
                     <div className="flex flex-col gap-2">
@@ -284,7 +291,7 @@ export function AppShell({
                             }`}
                           >
                             <KeyRound className="h-3 w-3 text-red-500" />
-                            <span>Atur Kata Sandi</span>
+                            <span>{m.shell.setPassword}</span>
                           </button>
                         ) : (
                           <button
@@ -300,7 +307,7 @@ export function AppShell({
                             }`}
                           >
                             <KeyRound className="h-3 w-3 text-red-500" />
-                            <span>Ganti Kata Sandi</span>
+                            <span>{m.shell.changePassword}</span>
                           </button>
                         )}
 
@@ -317,7 +324,7 @@ export function AppShell({
                           }`}
                         >
                           <LogOut className="h-3 w-3" />
-                          <span>Keluar</span>
+                          <span>{m.shell.signOut}</span>
                         </button>
                       </div>
                     </div>
@@ -335,7 +342,7 @@ export function AppShell({
                       }`}
                     >
                       <LogIn className="h-3.5 w-3.5" />
-                      <span>Masuk</span>
+                      <span>{m.common.signIn}</span>
                     </button>
                   )}
                 </div>
@@ -343,12 +350,35 @@ export function AppShell({
                 {/* Divider */}
                 <div className={`border-t ${dividerBorder}`} />
 
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className={subTextColor}>{m.shell.language}</span>
+                  <Link
+                    href={languageHref}
+                    hrefLang={alternate}
+                    lang={alternate}
+                    prefetch={false}
+                    onNavigate={(event) => {
+                      if (window.location.hash) {
+                        event.preventDefault();
+                        window.location.assign(
+                          languageHref + window.location.hash,
+                        );
+                      }
+                    }}
+                    className="font-semibold underline-offset-4 hover:underline"
+                  >
+                    {languageNames[alternate]}
+                  </Link>
+                </div>
+
+                <div className={`border-t ${dividerBorder}`} />
+
                 {/* 2. SECTION: PENGATURAN MODE TAMPILAN */}
                 <div className="flex flex-col gap-1">
                   <span
                     className={`text-[10px] uppercase font-bold tracking-wider ${subTextColor} mb-0.5`}
                   >
-                    Mode Tampilan
+                    {m.shell.theme}
                   </span>
 
                   {/* Light Option */}
@@ -364,7 +394,7 @@ export function AppShell({
                   >
                     <div className="flex items-center gap-2">
                       <Sun className="h-3.5 w-3.5 text-red-500" />
-                      <span>Terang (Light)</span>
+                      <span>{m.shell.light}</span>
                     </div>
                     {themeMode === "light" && (
                       <Check className="h-3.5 w-3.5 text-red-500" />
@@ -384,7 +414,7 @@ export function AppShell({
                   >
                     <div className="flex items-center gap-2">
                       <Moon className="h-3.5 w-3.5 text-red-500" />
-                      <span>Gelap (Dark)</span>
+                      <span>{m.shell.dark}</span>
                     </div>
                     {themeMode === "dark" && (
                       <Check className="h-3.5 w-3.5 text-red-500" />
@@ -404,7 +434,7 @@ export function AppShell({
                   >
                     <div className="flex items-center gap-2">
                       <Laptop className="h-3.5 w-3.5 text-red-500" />
-                      <span>Sistem (Ikuti OS)</span>
+                      <span>{m.shell.system}</span>
                     </div>
                     {themeMode === "system" && (
                       <Check className="h-3.5 w-3.5 text-red-500" />

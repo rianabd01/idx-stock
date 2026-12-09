@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
+import GuideLayout from "../../GuideLayout";
 
 const title = "Cara Analisis Saham Indonesia";
 const description =
   "Panduan riset saham BEI menggunakan laporan keuangan, keterbukaan informasi, dampak berita, dan struktur pemegang saham.";
 
-export const metadata = pageMetadata(title, description, "/analisis-saham");
+export const metadata = pageMetadata("id", title, description, "analysis");
 
 export default function StockAnalysisGuide() {
   return (
-    <>
+    <GuideLayout locale="id" guide="analysis">
       <header className="space-y-4">
         <h1 className="text-3xl leading-tight font-bold md:text-4xl">
           {title}
@@ -77,6 +78,6 @@ export default function StockAnalysisGuide() {
           .
         </p>
       </section>
-    </>
+    </GuideLayout>
   );
 }

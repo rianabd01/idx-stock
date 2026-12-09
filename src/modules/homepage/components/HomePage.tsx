@@ -2,6 +2,8 @@
 
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useI18n } from "@/i18n/I18nProvider";
+import { paths } from "@/lib/locales";
 
 interface HomePageProps {
   onNavigateTab: (tab: "news" | "network") => void;
@@ -9,6 +11,7 @@ interface HomePageProps {
 }
 
 export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
+  const { locale, m } = useI18n();
   const isDark = theme === "dark";
 
   const textColor = isDark ? "text-stone-100" : "text-stone-950";
@@ -29,23 +32,20 @@ export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
       <h1
         className={`text-2xl md:text-4xl font-bold tracking-tight leading-tight md:leading-tight ${textColor}`}
       >
-        Analisis Saham Indonesia
+        {m.home.title}
       </h1>
 
       {/* 3. Description */}
       <p
         className={`mt-4 text-sm md:text-base leading-relaxed ${subTextColor}`}
       >
-        Platform riset independen untuk investor dan analis pasar modal
-        Indonesia. Menghubungkan setiap keterbukaan informasi dan berita
-        keuangan langsung ke analisis dampak emiten, serta analisis jejaring
-        kepemilikan saham dan konglomerasi bisnis di Bursa Efek Indonesia (BEI).
+        {m.home.intro}
       </p>
 
       {/* 4. Action Text Link (Centered, No Capsule, Subtle Blur Effect) */}
       <div className="mt-8 flex justify-center items-center w-full">
         <Link
-          href="/?tab=news"
+          href={`${paths.home[locale]}?tab=news`}
           prefetch={false}
           onNavigate={(event) => {
             event.preventDefault();
@@ -57,7 +57,7 @@ export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
               : "text-stone-500 hover:text-stone-950 drop-shadow-[0_0_6px_rgba(0,0,0,0.1)] hover:drop-shadow-[0_0_10px_rgba(0,0,0,0.25)]"
           }`}
         >
-          <span>Mulai Baca Berita</span>
+          <span>{m.home.readNews}</span>
           <ChevronRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 text-stone-400 group-hover:text-stone-100" />
         </Link>
       </div>
@@ -66,31 +66,29 @@ export function HomePage({ onNavigateTab, theme = "dark" }: HomePageProps) {
         className={`mt-10 border-t pt-6 ${isDark ? "border-stone-800" : "border-stone-200"}`}
       >
         <h2 id="panduan-riset" className="text-lg font-bold">
-          Panduan riset emiten BEI
+          {m.home.guides}
         </h2>
         <ul className="mt-4 grid gap-5 sm:grid-cols-2">
           <li>
             <Link
-              href="/analisis-saham"
+              href={paths.analysis[locale]}
               className="text-sm font-semibold underline-offset-4 hover:underline"
             >
-              Cara analisis saham Indonesia
+              {m.home.analysisGuide}
             </Link>
             <p className={`mt-1 text-sm ${subTextColor}`}>
-              Gunakan laporan keuangan dan keterbukaan informasi untuk menilai
-              dampak berita terhadap emiten.
+              {m.home.analysisGuideDescription}
             </p>
           </li>
           <li>
             <Link
-              href="/kepemilikan-saham"
+              href={paths.ownership[locale]}
               className="text-sm font-semibold underline-offset-4 hover:underline"
             >
-              Cara cek kepemilikan saham emiten
+              {m.home.ownershipGuide}
             </Link>
             <p className={`mt-1 text-sm ${subTextColor}`}>
-              Baca persentase pemegang saham dan telusuri hubungan kepemilikan
-              melalui contoh BBCA.
+              {m.home.ownershipGuideDescription}
             </p>
           </li>
         </ul>

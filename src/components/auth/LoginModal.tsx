@@ -2,6 +2,7 @@
 
 import { AlertCircle, ChevronDown, Eye, EyeOff, LogIn, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -51,6 +52,7 @@ export function LoginModal({
   authError = null,
   theme = "dark",
 }: LoginModalProps) {
+  const { m } = useI18n();
   const isDark = theme === "dark";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -149,7 +151,7 @@ export function LoginModal({
     >
       <button
         type="button"
-        aria-label="Tutup dialog login"
+        aria-label={m.auth.closeLogin}
         onClick={onClose}
         className="fixed inset-0 cursor-default"
       />
@@ -160,12 +162,14 @@ export function LoginModal({
         {/* Header */}
         <div className="flex items-start justify-between border-b border-inherit pb-3">
           <div>
-            <h3 className="font-bold text-sm tracking-tight">Masuk</h3>
+            <h3 className="font-bold text-sm tracking-tight">
+              {m.common.signIn}
+            </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            title="Tutup (ESC)"
+            title={m.common.closeEscape}
             className={`p-1 transition-colors cursor-pointer ${
               isDark
                 ? "text-stone-400 hover:text-stone-200"
@@ -217,7 +221,7 @@ export function LoginModal({
               />
             </svg>
             <span>
-              {isLoadingAuth ? "Menghubungkan..." : "Lanjutkan dengan Google"}
+              {isLoadingAuth ? m.auth.connecting : m.auth.continueGoogle}
             </span>
           </button>
 
@@ -236,7 +240,7 @@ export function LoginModal({
                     isDark ? "text-red-400" : "text-red-600"
                   }`}
                 />
-                <span>Google OAuth belum aktif</span>
+                <span>{m.auth.googleUnavailable}</span>
               </div>
             </div>
           )}
@@ -251,7 +255,7 @@ export function LoginModal({
                   : "bg-white text-stone-400"
               }`}
             >
-              atau dengan email
+              {m.auth.orEmail}
             </span>
           </div>
 
@@ -259,7 +263,7 @@ export function LoginModal({
           <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
             <div className="flex flex-col gap-1">
               <label htmlFor="email-input" className="text-xs font-semibold">
-                Email
+                {m.common.email}
               </label>
               <input
                 id="email-input"
@@ -267,14 +271,14 @@ export function LoginModal({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@email.com"
+                placeholder={m.auth.emailPlaceholder}
                 className={`rounded-sm border px-3 py-1.5 text-xs tracking-tight outline-none transition-colors ${inputBg}`}
               />
             </div>
 
             <div className="flex flex-col gap-1">
               <label htmlFor="password-input" className="text-xs font-semibold">
-                Password
+                {m.common.password}
               </label>
               <div className="relative">
                 <input
@@ -310,7 +314,7 @@ export function LoginModal({
               }`}
             >
               <LogIn className="h-3.5 w-3.5" />
-              <span>{isLoadingAuth ? "Memproses..." : "Masuk"}</span>
+              <span>{isLoadingAuth ? m.auth.processing : m.common.signIn}</span>
             </button>
 
             {/* Demo Account Accordion */}
@@ -331,7 +335,7 @@ export function LoginModal({
                 }`}
               >
                 <span className="font-semibold text-xs tracking-tight">
-                  Akun Demo
+                  {m.auth.demo}
                 </span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 text-stone-400 transition-transform duration-200 ${
@@ -351,13 +355,13 @@ export function LoginModal({
                   <button
                     type="button"
                     onClick={handleAutofillDemo}
-                    title="Klik untuk mengisi otomatis"
+                    title={m.auth.autofill}
                     className="flex flex-col gap-2 p-2.5 text-left w-full cursor-pointer hover:opacity-90 transition-opacity"
                   >
                     <div className="grid grid-cols-1 gap-1.5 text-[11px] w-full">
                       <div className="flex items-center justify-between gap-2 border-b border-inherit/40 pb-1">
                         <span className="text-stone-400 font-sans text-[10px] uppercase">
-                          Email
+                          {m.common.email}
                         </span>
                         <span className="font-semibold text-stone-100 dark:text-stone-100 text-stone-900 select-all">
                           demo@email.com
@@ -365,7 +369,7 @@ export function LoginModal({
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-stone-400 font-sans text-[10px] uppercase">
-                          Password
+                          {m.common.password}
                         </span>
                         <span className="font-semibold text-stone-100 dark:text-stone-100 text-stone-900 select-all">
                           Demo123#

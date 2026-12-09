@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { messages } from "@/i18n/messages";
+import type { Locale } from "@/lib/locales";
 
 export type AuthUser = {
   id?: string;
@@ -13,6 +16,29 @@ export type AuthUser = {
 };
 
 export type PasswordModalMode = "set" | "change";
+
+const authErrorKeys = new Map<string, keyof typeof messages.en.auth>([
+  ["Email dan password wajib diisi.", "missingCredentials"],
+  ["Email atau password salah.", "invalidCredentials"],
+  ["Google authentication failed", "googleFailed"],
+  ["Anda tidak dapat mengubah kata sandi akun ini.", "passwordForbidden"],
+  ["Password minimal harus 6 karakter.", "passwordTooShort"],
+  ["Password baru minimal 6 karakter.", "passwordTooShort"],
+  [
+    "Akun ini sudah memiliki kata sandi. Gunakan fitur Ganti Kata Sandi.",
+    "passwordAlreadySet",
+  ],
+  ["Password saat ini wajib diisi.", "currentRequired"],
+  ["Password saat ini salah.", "currentIncorrect"],
+  ["Pengguna tidak ditemukan.", "userMissing"],
+]);
+
+function localizeAuthError(detail: unknown, fallback: string, locale: Locale) {
+  if (typeof detail !== "string" || !detail) return fallback;
+  if (locale === "id") return detail;
+  const key = authErrorKeys.get(detail);
+  return key ? messages.en.auth[key] : fallback;
+}
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/backend-api";
 const AUTH_TOKEN_STORAGE_KEY = "idx-stock:auth-token";
@@ -44,6 +70,7 @@ function setStoredAuthToken(token?: string): void {
 }
 
 export function useAuth() {
+  const { locale, m } = useI18n();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -113,46 +140,47 @@ export function useAuth() {
   }, []);
 
   // 2. Google OAuth Login (sets HttpOnly cookie on backend & persists session token)
-  const loginWithGoogle = useCallback(async (googleToken: string) => {
-    setIsLoadingAuth(true);
-    setAuthError(null);
-    try {
-      const res = await fetch(`${API_BASE_URL}/auth/google`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ token: googleToken }),
-      });
+  const loginWithGoogle = useCallback(
+    async (googleToken: string) => {
+      setIsLoadingAuth(true);
+      setAuthError(null);
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/google`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ token: googleToken }),
+        });
 
-      if (res.ok) {
-        const data = await res.json();
-        setStoredAuthToken(data.token);
-        const authedUser: AuthUser = {
-          id: data.user?.id,
-          name: data.user?.name || "Pengguna Google",
-          email: data.user?.email || "",
-          avatarUrl: data.user?.avatar_url,
-          token: data.token,
-          authProvider: "google",
-          hasPassword: Boolean(data.user?.has_password),
-        };
-        setUser(authedUser);
-        setIsLoginModalOpen(false);
-        setIsLoadingAuth(false);
-        return;
+        if (res.ok) {
+          const data = await res.json();
+          setStoredAuthToken(data.token);
+          const authedUser: AuthUser = {
+            id: data.user?.id,
+            name: data.user?.name || m.auth.googleUser,
+            email: data.user?.email || "",
+            avatarUrl: data.user?.avatar_url,
+            token: data.token,
+            authProvider: "google",
+            hasPassword: Boolean(data.user?.has_password),
+          };
+          setUser(authedUser);
+          setIsLoginModalOpen(false);
+          setIsLoadingAuth(false);
+          return;
+        }
+
+        const errData = await res.json().catch(() => ({}));
+        setAuthError(
+          localizeAuthError(errData?.detail, m.auth.googleFailed, locale),
+        );
+      } catch {
+        setAuthError(m.auth.authUnreachable);
       }
-
-      const errData = await res.json().catch(() => ({}));
-      setAuthError(
-        errData?.detail || "Autentikasi Google gagal. Silakan coba lagi.",
-      );
-    } catch {
-      setAuthError(
-        "Gagal terhubung ke server autentikasi. Pastikan koneksi internet aktif.",
-      );
-    }
-    setIsLoadingAuth(false);
-  }, []);
+      setIsLoadingAuth(false);
+    },
+    [locale, m.auth],
+  );
 
   // 3. Email & Password Login (sets HttpOnly cookie on backend & persists session token)
   const loginWithEmailPassword = useCallback(
@@ -171,8 +199,11 @@ export function useAuth() {
         const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {
-          const message =
-            data?.detail || "Email atau kata sandi yang Anda masukkan salah.";
+          const fallback =
+            res.status === 401
+              ? m.auth.invalidCredentials
+              : m.auth.signInFailed;
+          const message = localizeAuthError(data?.detail, fallback, locale);
           setAuthError(message);
           setIsLoadingAuth(false);
           return false;
@@ -194,14 +225,12 @@ export function useAuth() {
         setIsLoadingAuth(false);
         return true;
       } catch {
-        const networkError =
-          "Tidak dapat terhubung ke server. Pastikan backend aktif.";
-        setAuthError(networkError);
+        setAuthError(m.auth.serverUnreachable);
         setIsLoadingAuth(false);
         return false;
       }
     },
-    [],
+    [locale, m.auth],
   );
 
   // 4. Logout (clears HttpOnly cookie on backend and persisted token)
@@ -226,7 +255,7 @@ export function useAuth() {
       if (!user?.email) {
         return {
           ok: false,
-          error: "Anda harus login terlebih dahulu.",
+          error: m.auth.signInRequired,
         };
       }
 
@@ -251,7 +280,7 @@ export function useAuth() {
         if (!res.ok) {
           return {
             ok: false,
-            error: data?.detail || "Gagal mengatur kata sandi.",
+            error: localizeAuthError(data?.detail, m.auth.setFailed, locale),
           };
         }
 
@@ -261,11 +290,11 @@ export function useAuth() {
       } catch {
         return {
           ok: false,
-          error: "Tidak dapat terhubung ke server backend.",
+          error: m.auth.serverUnreachable,
         };
       }
     },
-    [user],
+    [locale, m.auth, user],
   );
 
   // 6. Change Existing Password
@@ -277,7 +306,7 @@ export function useAuth() {
       if (!user?.email) {
         return {
           ok: false,
-          error: "Anda harus login terlebih dahulu.",
+          error: m.auth.signInRequired,
         };
       }
 
@@ -303,7 +332,7 @@ export function useAuth() {
         if (!res.ok) {
           return {
             ok: false,
-            error: data?.detail || "Gagal memperbarui kata sandi.",
+            error: localizeAuthError(data?.detail, m.auth.changeFailed, locale),
           };
         }
 
@@ -311,11 +340,11 @@ export function useAuth() {
       } catch {
         return {
           ok: false,
-          error: "Tidak dapat terhubung ke server backend.",
+          error: m.auth.serverUnreachable,
         };
       }
     },
-    [user],
+    [locale, m.auth, user],
   );
 
   const openLoginModal = useCallback(() => {

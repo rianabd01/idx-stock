@@ -1,4 +1,5 @@
 import type { ElementDefinition } from "cytoscape";
+import { formatLocales, type Locale } from "@/lib/locales";
 import type { NetworkEdge, NetworkNode } from "../types";
 import { networkNodeRadius } from "./networkLayout";
 
@@ -6,7 +7,12 @@ export function toCytoscapeElements(
   nodes: NetworkNode[],
   edges: NetworkEdge[],
   selectedNodeId: string | null,
+  locale: Locale,
 ): ElementDefinition[] {
+  const percent = new Intl.NumberFormat(formatLocales[locale], {
+    style: "percent",
+    maximumFractionDigits: 2,
+  });
   return [
     ...nodes.map((node) => ({
       data: {
@@ -31,7 +37,7 @@ export function toCytoscapeElements(
         id: edge.id,
         source: edge.source,
         target: edge.target,
-        label: `${edge.data.percentage}%`,
+        label: percent.format(edge.data.percentage / 100),
         percentage: edge.data.percentage,
       },
     })),

@@ -6,13 +6,19 @@ import { PasswordModal } from "@/components/auth/PasswordModal";
 import { AppShell, type NavTabId } from "@/components/layout/AppShell";
 import { useAuth } from "@/hooks/useAuth";
 import { useThemeMode } from "@/hooks/useThemeMode";
+import { useI18n } from "@/i18n/I18nProvider";
+import { alternateLocale, paths } from "@/lib/locales";
 import { HomePage } from "@/modules/homepage";
 import { NetworkAnalysisPage } from "@/modules/network-analysis";
 import { NewsPage } from "@/modules/news-analysis";
 
 export default function StockApp() {
+  const { locale } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
+  const query = params.toString();
+  const alternate = alternateLocale(locale);
+  const languageHref = paths.home[alternate] + (query ? `?${query}` : "");
   const tab = params.get("tab");
   const activeTab = tab === "network" || tab === "news" ? tab : "home";
   const ticker = params.get("node")?.trim() || params.get("ticker")?.trim();
@@ -60,6 +66,7 @@ export default function StockApp() {
       <AppShell
         activeTab={activeTab}
         isCheckingSession={isCheckingSession}
+        languageHref={languageHref}
         onChangeTab={navigateToTab}
         onChangeThemeMode={setThemeMode}
         onLogout={logout}

@@ -3,6 +3,7 @@
 import { Loader2, Lock, LogIn, Minus, Plus, RotateCcw } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
 import { type GraphTheme, getNetworkNodeColor } from "../helpers/graphStyles";
 import { positionNetworkNodes } from "../helpers/networkLayout";
 import { useNetworkGraph, useNodeSearch, useSelectedNode } from "../hooks";
@@ -17,9 +18,10 @@ import { NetworkGraph } from "./NetworkGraph";
 import { NodeDetailPanel } from "./NodeDetailPanel";
 
 function GraphRendererLoading() {
+  const { m } = useI18n();
   return (
     <output className="grid h-full place-items-center text-xs">
-      Memuat visualisasi…
+      {m.graph.loadingRenderer}
     </output>
   );
 }
@@ -46,6 +48,7 @@ export function NetworkAnalysisPage({
   userToken,
   onOpenLogin = () => {},
 }: NetworkAnalysisPageProps = {}) {
+  const { m } = useI18n();
   const [relationshipDepth, setRelationshipDepth] = useState(1);
   const [appliedDepth, setAppliedDepth] = useState(1);
   const [zoomPercent, setZoomPercent] = useState(50);
@@ -134,7 +137,7 @@ export function NetworkAnalysisPage({
         }
 
         if (!nextGraph.nodes.some((node) => node.id === targetNodeId)) {
-          setSubgraphError("Emiten atau investor tidak ditemukan.");
+          setSubgraphError(m.graph.missingNode);
           return;
         }
 
@@ -152,14 +155,14 @@ export function NetworkAnalysisPage({
           setZoomPercent(50);
           setSelectedNodeId(targetNodeId);
         }
-        setSubgraphError("Gagal memuat jaringan relasi dari server.");
+        setSubgraphError(m.graph.subgraphError);
       } finally {
         if (isMountedRef.current && requestId === requestSeqRef.current) {
           setIsSubgraphLoading(false);
         }
       }
     },
-    [canLoadGraph, data?.nodes, setSelectedNodeId, userToken],
+    [canLoadGraph, data?.nodes, m.graph, setSelectedNodeId, userToken],
   );
 
   const handleSelectNode = useCallback(
@@ -270,7 +273,7 @@ export function NetworkAnalysisPage({
             aria-hidden="true"
             className="h-4 w-4 animate-spin motion-reduce:animate-none"
           />
-          Memeriksa sesi…
+          {m.common.checkingSession}
         </output>
       </main>
     );
@@ -295,15 +298,14 @@ export function NetworkAnalysisPage({
 
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-bold tracking-tight">
-              Eksplorasi Network Graph Terkunci
+              {m.graph.locked}
             </h2>
             <p
               className={`text-xs leading-relaxed ${
                 isDark ? "text-stone-400" : "text-stone-500"
               }`}
             >
-              Silakan masuk terlebih dahulu untuk mengakses visualisasi jejaring
-              kepemilikan saham IDX.
+              {m.graph.signInPrompt}
             </p>
           </div>
 
@@ -317,7 +319,7 @@ export function NetworkAnalysisPage({
             }`}
           >
             <LogIn className="h-3.5 w-3.5" />
-            <span>Masuk</span>
+            <span>{m.common.signIn}</span>
           </button>
         </div>
       </main>
@@ -341,7 +343,7 @@ export function NetworkAnalysisPage({
                 isDark ? "text-stone-300" : "text-stone-700"
               }`}
             >
-              Memuat...
+              {m.common.loading}
             </span>
 
             {/* Real Progress Bar */}
@@ -400,7 +402,7 @@ export function NetworkAnalysisPage({
       >
         {data.nodes.length === 0 ? (
           <div className="grid h-full place-items-center text-sm">
-            Data kepemilikan belum tersedia.
+            {m.graph.empty}
           </div>
         ) : (
           <GraphRenderBoundary
@@ -437,7 +439,7 @@ export function NetworkAnalysisPage({
               className="size-2 rounded-full"
               style={{ backgroundColor: getNetworkNodeColor("company", theme) }}
             />
-            Emiten
+            {m.common.issuer}
           </span>
           <span className="flex items-center gap-1">
             <span
@@ -446,7 +448,7 @@ export function NetworkAnalysisPage({
                 backgroundColor: getNetworkNodeColor("investor", theme),
               }}
             />
-            Investor
+            {m.common.investor}
           </span>
         </div>
 
@@ -455,7 +457,7 @@ export function NetworkAnalysisPage({
             className={`inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium ${controlWidgetBg}`}
           >
             <Loader2 className="h-3.5 w-3.5 animate-spin text-red-500" />
-            <span>Memuat jaringan relasi...</span>
+            <span>{m.graph.loadingSubgraph}</span>
           </div>
         )}
         {subgraphError && (
@@ -474,7 +476,7 @@ export function NetworkAnalysisPage({
         >
           <button
             type="button"
-            title="Perkecil (Zoom Out)"
+            title={m.graph.zoomOut}
             onClick={() => setZoomPercent((prev) => Math.max(0, prev - 10))}
             className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
               isDark
@@ -491,7 +493,7 @@ export function NetworkAnalysisPage({
 
           <button
             type="button"
-            title="Perbesar (Zoom In)"
+            title={m.graph.zoomIn}
             onClick={() => setZoomPercent((prev) => Math.min(100, prev + 10))}
             className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
               isDark
@@ -506,7 +508,7 @@ export function NetworkAnalysisPage({
 
           <button
             type="button"
-            title="Reset Zoom (50%)"
+            title={m.graph.resetZoom}
             onClick={() => setZoomPercent(50)}
             className={`flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer ${
               isDark

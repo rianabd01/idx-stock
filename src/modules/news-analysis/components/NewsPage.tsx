@@ -3,6 +3,9 @@
 import { AlertCircle, ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatMessage } from "@/i18n/messages";
+import { formatLocales, paths } from "@/lib/locales";
 import { useNewsFeed } from "../hooks/useNewsFeed";
 import type { ImpactedTicker, NewsArticle, NewsFilterState } from "../types";
 import { NewsCard } from "./NewsCard";
@@ -18,6 +21,8 @@ export function NewsPage({
   theme = "dark",
   onInspectNetworkTicker,
 }: NewsPageProps) {
+  const { locale, m } = useI18n();
+  const count = new Intl.NumberFormat(formatLocales[locale]);
   const [filter, setFilter] = useState<NewsFilterState>({
     query: "",
     sentiment: "all",
@@ -73,15 +78,17 @@ export function NewsPage({
     <div className="mx-auto flex w-full max-w-4xl flex-col px-4 sm:px-6 md:px-8 py-6 md:py-8 gap-6">
       <header className="space-y-2">
         <h1 className="text-2xl leading-tight font-bold md:text-3xl">
-          Berita Saham Indonesia dan Dampak Emiten
+          {m.news.title}
         </h1>
         <p
           className={`text-sm ${theme === "dark" ? "text-stone-300" : "text-stone-600"}`}
         >
-          Klik kode saham di kartu berita untuk melihat alasan emiten itu
-          dikaitkan dengan berita. Pelajari langkah selanjutnya di{" "}
-          <Link className="underline underline-offset-4" href="/analisis-saham">
-            panduan analisis saham
+          {m.news.intro} {m.news.guidePrompt}{" "}
+          <Link
+            className="underline underline-offset-4"
+            href={paths.analysis[locale]}
+          >
+            {m.news.analysisGuide}
           </Link>
           .
         </p>
@@ -111,7 +118,7 @@ export function NewsPage({
                 theme === "dark" ? "text-stone-400" : "text-stone-500"
               }`}
             >
-              Memuat...
+              {m.common.loading}
             </span>
           </div>
         ) : articles.length > 0 ? (
@@ -145,11 +152,11 @@ export function NewsPage({
                           theme === "dark" ? "text-stone-400" : "text-stone-600"
                         }`}
                       />
-                      <span>Memuat konten...</span>
+                      <span>{m.news.loadingMore}</span>
                     </>
                   ) : (
                     <>
-                      <span>Lihat Konten Lainnya</span>
+                      <span>{m.news.showMore}</span>
                       <ChevronDown className="h-3.5 w-3.5" />
                     </>
                   )}
@@ -160,7 +167,10 @@ export function NewsPage({
                     theme === "dark" ? "text-stone-500" : "text-stone-400"
                   }`}
                 >
-                  Menampilkan {articles.length} dari {total} berita
+                  {formatMessage(m.news.showingCount, {
+                    shown: count.format(articles.length),
+                    total: count.format(total),
+                  })}
                 </span>
               </div>
             )}
@@ -172,7 +182,9 @@ export function NewsPage({
                     theme === "dark" ? "text-stone-600" : "text-stone-400"
                   }`}
                 >
-                  Semua berita telah dimuat ({total} berita)
+                  {formatMessage(m.news.allLoaded, {
+                    total: count.format(total),
+                  })}
                 </span>
               </div>
             )}
@@ -183,7 +195,7 @@ export function NewsPage({
             <p
               className={`text-xs ${theme === "dark" ? "text-stone-400" : "text-stone-600"}`}
             >
-              Tidak ada berita yang cocok dengan kriteria pencarian.
+              {m.news.noMatchingNews}
             </p>
             <button
               type="button"
@@ -195,7 +207,7 @@ export function NewsPage({
               }`}
             >
               <RotateCcw className="h-3 w-3" />
-              Reset Filter
+              {m.news.resetFilters}
             </button>
           </div>
         )}

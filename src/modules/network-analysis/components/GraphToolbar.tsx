@@ -10,6 +10,9 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatMessage } from "@/i18n/messages";
+import { formatLocales } from "@/lib/locales";
 import type { GraphTheme } from "../helpers/graphStyles";
 import type { NetworkNode, PublicationVersion } from "../types";
 
@@ -36,6 +39,7 @@ export function GraphToolbar({
   theme,
   versions,
 }: GraphToolbarProps) {
+  const { locale, m } = useI18n();
   const isDark = theme === "dark";
   const [isMinimized, setIsMinimized] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -74,11 +78,13 @@ export function GraphToolbar({
           type="button"
           onClick={() => setIsMinimized(false)}
           className="flex items-center gap-2 truncate text-left cursor-pointer hover:opacity-90 flex-1 min-w-0"
-          title="Buka Pencarian & Filter Relasi"
+          title={m.graph.openSearch}
         >
           <Search className="h-3.5 w-3.5 text-red-500 shrink-0" />
           <span className="text-xs font-semibold truncate">
-            {query.trim() ? `Cari: "${query}"` : `Cari`}
+            {query.trim()
+              ? formatMessage(m.graph.searchQuery, { query })
+              : m.graph.search}
           </span>
         </button>
 
@@ -86,7 +92,7 @@ export function GraphToolbar({
           <button
             type="button"
             onClick={() => setIsMinimized(false)}
-            title="Buka Toolbar"
+            title={m.graph.openToolbar}
             className={`p-1 rounded transition-colors cursor-pointer ${
               isDark
                 ? "hover:bg-stone-900 text-stone-300"
@@ -114,7 +120,7 @@ export function GraphToolbar({
             type="text"
             value={query}
             onChange={(e) => onChangeQuery(e.target.value)}
-            placeholder="Cari emiten atau investor di grafik..."
+            placeholder={m.graph.searchPlaceholder}
             className={`w-full rounded-md border py-1.5 pl-8.5 pr-7 text-xs tracking-tight outline-none transition-all ${searchInputStyle}`}
           />
           {isSearching ? (
@@ -123,15 +129,13 @@ export function GraphToolbar({
                 aria-hidden="true"
                 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
               />
-              <span className="sr-only">
-                Sedang mencari emiten atau investor
-              </span>
+              <span className="sr-only">{m.graph.searching}</span>
             </output>
           ) : (
             query && (
               <button
                 type="button"
-                aria-label="Hapus pencarian"
+                aria-label={m.common.clearSearch}
                 onClick={() => onChangeQuery("")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-200 cursor-pointer p-0.5"
               >
@@ -145,8 +149,8 @@ export function GraphToolbar({
         <button
           type="button"
           onClick={() => setIsMinimized(true)}
-          title="Minimize Toolbar Pencarian"
-          aria-label="Minimize Toolbar"
+          title={m.graph.minimizeToolbar}
+          aria-label={m.graph.minimizeToolbar}
           className={`flex h-7 w-7 items-center justify-center rounded border transition-colors cursor-pointer shrink-0 ${
             isDark
               ? "border-stone-800 bg-stone-900/60 text-stone-400 hover:text-stone-100 hover:bg-stone-900"
@@ -162,7 +166,7 @@ export function GraphToolbar({
         {/* Depth Selector */}
         <div className="flex items-center gap-1.5">
           <span className={`text-[11px] font-medium ${subTextColor}`}>
-            Tingkat relasi:
+            {m.graph.depth}
           </span>
           <div className="flex items-center gap-1">
             {[1, 2, 3].map((depth) => {
@@ -195,7 +199,11 @@ export function GraphToolbar({
             <span
               className={`text-[10px] font-bold tracking-wider ${subTextColor}`}
             >
-              Publikasi: {versions[0].period_date}
+              {m.graph.publication}{" "}
+              {new Intl.DateTimeFormat(formatLocales[locale], {
+                dateStyle: "medium",
+                timeZone: "UTC",
+              }).format(new Date(versions[0].period_date))}
             </span>
           </div>
         )}
@@ -276,7 +284,7 @@ export function GraphToolbar({
                           : "bg-stone-100 text-stone-600"
                     }`}
                   >
-                    {isCompany ? "Emiten" : "Investor"}
+                    {isCompany ? m.common.issuer : m.common.investor}
                   </span>
                 </button>
               );

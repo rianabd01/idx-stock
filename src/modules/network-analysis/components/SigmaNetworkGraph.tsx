@@ -5,6 +5,8 @@ import Graph from "graphology";
 import { useEffect, useRef } from "react";
 import Sigma from "sigma";
 import { drawDiscNodeHover, drawDiscNodeLabel } from "sigma/rendering";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatLocales, type Locale } from "@/lib/locales";
 import {
   type GraphTheme,
   getNetworkHoverColor,
@@ -38,11 +40,16 @@ function createGraph(
   nodes: NetworkNode[],
   edges: NetworkEdge[],
   selectedNodeId: string | null,
+  locale: Locale,
 ) {
   const graph = new Graph({
     type: "directed",
     multi: true,
     allowSelfLoops: false,
+  });
+  const percent = new Intl.NumberFormat(formatLocales[locale], {
+    style: "percent",
+    maximumFractionDigits: 2,
   });
 
   for (const node of nodes) {
@@ -68,7 +75,7 @@ function createGraph(
       continue;
     }
     graph.addEdgeWithKey(id, source, target, {
-      label: `${data.percentage}%`,
+      label: percent.format(data.percentage / 100),
       size: Math.min(2, 0.5 + Math.sqrt(data.percentage) / 6),
       curvature: 0.16,
     });
@@ -86,6 +93,7 @@ export default function SigmaNetworkGraph({
   onChangeZoomPercent,
   onSelectNode,
 }: SigmaNetworkGraphProps) {
+  const { locale, m } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<Sigma | null>(null);
   const hoverRef = useRef<{
@@ -180,7 +188,7 @@ export default function SigmaNetworkGraph({
     if (!renderer) return;
     hoverRef.current = null;
     if (containerRef.current) containerRef.current.style.cursor = "";
-    renderer.setGraph(createGraph(nodes, edges, selectedNodeId));
+    renderer.setGraph(createGraph(nodes, edges, selectedNodeId, locale));
     const focusedRadius =
       selectedNodeId && nodes.length <= RADIAL_LAYOUT_NODE_LIMIT
         ? Math.max(
@@ -200,7 +208,7 @@ export default function SigmaNetworkGraph({
     );
     renderer.getCamera().setState({ x: 0.5, y: 0.5 });
     renderer.refresh();
-  }, [edges, nodes, selectedNodeId]);
+  }, [edges, locale, nodes, selectedNodeId]);
 
   useEffect(() => {
     const renderer = rendererRef.current;
@@ -259,7 +267,7 @@ export default function SigmaNetworkGraph({
     <section
       ref={containerRef}
       className="h-full w-full"
-      aria-label="Graf kepemilikan 2D"
+      aria-label={m.graph.canvas}
     />
   );
 }

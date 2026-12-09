@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, GitFork, X } from "lucide-react";
 import { useEffect } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
 import type { ImpactedTicker, NewsArticle } from "../types";
 
 interface TickerImpactModalProps {
@@ -20,6 +21,7 @@ export function TickerImpactModal({
   onInspectNetworkTicker,
   theme = "dark",
 }: TickerImpactModalProps) {
+  const { m } = useI18n();
   const isDark = theme === "dark";
 
   // Close on Escape key
@@ -63,7 +65,7 @@ export function TickerImpactModal({
       {/* Backdrop click to close */}
       <button
         type="button"
-        aria-label="Tutup dialog"
+        aria-label={m.common.closeDialog}
         onClick={onClose}
         className="fixed inset-0 cursor-default"
       />
@@ -82,7 +84,7 @@ export function TickerImpactModal({
           <button
             type="button"
             onClick={onClose}
-            title="Tutup (ESC)"
+            title={m.common.closeEscape}
             className={`p-1 transition-colors cursor-pointer ${
               isDark
                 ? "text-stone-400 hover:text-stone-200"
@@ -100,7 +102,7 @@ export function TickerImpactModal({
             <span
               className={`text-xs font-bold uppercase tracking-wider ${metricLabelColor}`}
             >
-              Alasan:
+              {m.news.rationale}
             </span>
             <p className="text-xs md:text-sm leading-relaxed">
               {ticker.impactReason}
@@ -110,13 +112,13 @@ export function TickerImpactModal({
           {/* Sentiment Status */}
           <div className="flex items-center border-inherit pt-3 text-xs">
             <span className={metricLabelColor}>
-              Dampak:{" "}
+              {m.news.impact}{" "}
               <span className="font-bold capitalize">
                 {ticker.sentiment === "bullish"
-                  ? "Positif"
+                  ? m.news.positive
                   : ticker.sentiment === "bearish"
-                    ? "Negatif"
-                    : "Netral"}
+                    ? m.news.negative
+                    : m.news.neutral}
               </span>
             </span>
           </div>
@@ -129,7 +131,7 @@ export function TickerImpactModal({
             onClick={onClose}
             className={`px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${closeBtnStyle}`}
           >
-            Tutup
+            {m.common.close}
           </button>
 
           {ticker.hasNetworkNode && onInspectNetworkTicker && (
@@ -142,7 +144,7 @@ export function TickerImpactModal({
               className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${actionBtnStyle}`}
             >
               <GitFork className="h-3.5 w-3.5" />
-              <span>Buka di Network Graph</span>
+              <span>{m.news.openGraph}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           )}

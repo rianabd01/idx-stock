@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
+import GuideLayout from "../../GuideLayout";
 
 const title = "Cek Kepemilikan Saham Emiten BEI";
 const description =
   "Cara mengecek pemegang saham emiten BEI, membaca persentase dan periode kepemilikan, serta menelusuri relasinya dengan contoh BBCA.";
 
-export const metadata = pageMetadata(title, description, "/kepemilikan-saham");
+export const metadata = pageMetadata("id", title, description, "ownership");
 
 export default function ShareOwnershipGuide() {
   return (
-    <>
+    <GuideLayout locale="id" guide="ownership">
       <header className="space-y-4">
         <h1 className="text-3xl leading-tight font-bold md:text-4xl">
           {title}
@@ -87,6 +88,6 @@ export default function ShareOwnershipGuide() {
           .
         </p>
       </section>
-    </>
+    </GuideLayout>
   );
 }

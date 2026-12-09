@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
 import { getNetworkGraph } from "../services/networkAnalysisApi";
 import type { NetworkFetchProgress, NetworkGraphResponse } from "../types";
 
@@ -10,6 +11,7 @@ interface UseNetworkGraphOptions {
 }
 
 export function useNetworkGraph(options: UseNetworkGraphOptions = {}) {
+  const { m } = useI18n();
   const { enabled = true, token } = options;
   const [data, setData] = useState<NetworkGraphResponse | null>(null);
   const [isLoading, setIsLoading] = useState(enabled);
@@ -41,7 +43,7 @@ export function useNetworkGraph(options: UseNetworkGraphOptions = {}) {
         }
       } catch {
         if (isMounted) {
-          setError("Gagal memuat data graph.");
+          setError(m.graph.loadError);
         }
       } finally {
         if (isMounted) {
@@ -55,7 +57,7 @@ export function useNetworkGraph(options: UseNetworkGraphOptions = {}) {
     return () => {
       isMounted = false;
     };
-  }, [enabled, token]);
+  }, [enabled, m.graph.loadError, token]);
 
   return { data, error, isLoading, progress, setData };
 }

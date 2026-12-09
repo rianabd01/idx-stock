@@ -11,6 +11,9 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatMessage } from "@/i18n/messages";
+import { formatLocales } from "@/lib/locales";
 import type { GraphTheme } from "../helpers/graphStyles";
 import type { NetworkEdge, NetworkNode } from "../types";
 
@@ -21,13 +24,6 @@ type NodeDetailPanelProps = {
   theme: GraphTheme;
   onClose?: () => void;
 };
-
-function formatValue(value: number) {
-  return new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
-  }).format(value);
-}
 
 function getNodeInfo(nodes: NetworkNode[], nodeId: string) {
   const target = nodes.find((item) => item.id === nodeId);
@@ -64,6 +60,13 @@ export function NodeDetailPanel({
   theme,
   onClose = () => {},
 }: NodeDetailPanelProps) {
+  const { locale, m } = useI18n();
+  const numbers = new Intl.NumberFormat(formatLocales[locale]);
+  const percent = new Intl.NumberFormat(formatLocales[locale], {
+    style: "percent",
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  });
   const isDark = theme === "dark";
   const [isMinimized, setIsMinimized] = useState(false);
 
@@ -81,9 +84,9 @@ export function NodeDetailPanel({
   const domicile = node.data?.domicile ? String(node.data.domicile) : null;
   const localForeign =
     node.data?.local_foreign === "L"
-      ? "Domestik (Lokal)"
+      ? m.graph.domestic
       : node.data?.local_foreign === "F"
-        ? "Asing (Foreign)"
+        ? m.graph.foreign
         : null;
 
   const panelBg = isDark
@@ -105,7 +108,7 @@ export function NodeDetailPanel({
           type="button"
           onClick={() => setIsMinimized(false)}
           className="flex items-center gap-2 truncate text-left cursor-pointer hover:opacity-90 flex-1 min-w-0"
-          title="Buka Detail Relasi Node"
+          title={m.graph.openDetails}
         >
           <div
             className={`flex h-6 w-6 items-center justify-center rounded shrink-0 ${
@@ -135,7 +138,9 @@ export function NodeDetailPanel({
               </span>
             )}
             <span className={`text-[10px] shrink-0 ${subTextColor}`}>
-              ({relationships.length} relasi)
+              {formatMessage(m.graph.relationsCount, {
+                count: numbers.format(relationships.length),
+              })}
             </span>
           </div>
         </button>
@@ -144,7 +149,7 @@ export function NodeDetailPanel({
           <button
             type="button"
             onClick={() => setIsMinimized(false)}
-            title="Perbesar Panel Detail"
+            title={m.graph.expandDetails}
             className={`p-1 rounded transition-colors cursor-pointer ${
               isDark
                 ? "hover:bg-stone-900 text-stone-300"
@@ -157,7 +162,7 @@ export function NodeDetailPanel({
           <button
             type="button"
             onClick={onClose}
-            title="Tutup (Batalkan Pilihan)"
+            title={m.graph.cancelSelection}
             className={`p-1 rounded transition-colors cursor-pointer ${
               isDark
                 ? "hover:bg-stone-900 text-stone-400 hover:text-stone-100"
@@ -200,7 +205,7 @@ export function NodeDetailPanel({
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className={`text-[10px] uppercase font-bold`}>
-                {isCompany ? node.label : "Investor"}
+                {isCompany ? node.label : m.common.investor}
               </span>
 
               {localForeign && (
@@ -240,8 +245,8 @@ export function NodeDetailPanel({
           <button
             type="button"
             onClick={() => setIsMinimized(true)}
-            title="Minimize Panel Detail"
-            aria-label="Minimize Detail Panel"
+            title={m.graph.collapseDetails}
+            aria-label={m.graph.collapseDetails}
             className={`p-1 transition-colors cursor-pointer rounded ${
               isDark
                 ? "text-stone-400 hover:text-stone-100 hover:bg-stone-900"
@@ -254,8 +259,8 @@ export function NodeDetailPanel({
           <button
             type="button"
             onClick={onClose}
-            title="Tutup (Batalkan Pilihan)"
-            aria-label="Tutup Panel Detail"
+            title={m.graph.cancelSelection}
+            aria-label={m.graph.closeDetails}
             className={`p-1 transition-colors cursor-pointer rounded ${
               isDark
                 ? "text-stone-400 hover:text-stone-100 hover:bg-stone-900"
@@ -273,7 +278,9 @@ export function NodeDetailPanel({
           <span
             className={`font-semibold uppercase text-[10px] ${subTextColor}`}
           >
-            Daftar Kepemilikan Saham ({relationships.length})
+            {formatMessage(m.graph.holdingsTitle, {
+              count: numbers.format(relationships.length),
+            })}
           </span>
         </div>
 
@@ -292,7 +299,7 @@ export function NodeDetailPanel({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-col min-w-0">
                       <span className={`text-[10px] font-bold ${subTextColor}`}>
-                        {isOutgoing ? "Memiliki Saham di:" : "Dimiliki oleh:"}
+                        {isOutgoing ? m.graph.owns : m.graph.ownedBy}
                       </span>
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {otherInfo.ticker && (
@@ -308,16 +315,15 @@ export function NodeDetailPanel({
 
                     <span className="flex items-center gap-0.5 font-bold text-xs text-red-500 shrink-0 mt-0.5">
                       <Percent className="h-3 w-3" />
-                      {formatValue(rel.data.percentage)}%
+                      {percent.format(rel.data.percentage / 100)}
                     </span>
                   </div>
 
                   {rel.data.total_shares > 0 && (
                     <div className={`text-[10px] ${subTextColor} pt-0.5`}>
-                      {new Intl.NumberFormat("id-ID").format(
-                        rel.data.total_shares,
-                      )}{" "}
-                      lembar saham
+                      {formatMessage(m.graph.shares, {
+                        count: numbers.format(rel.data.total_shares),
+                      })}
                     </div>
                   )}
                 </div>
@@ -325,7 +331,7 @@ export function NodeDetailPanel({
             })
           ) : (
             <p className={`text-xs py-4 text-center ${subTextColor}`}>
-              Belum ada relasi kepemilikan tercatat pada tingkat ini.
+              {m.graph.noRelations}
             </p>
           )}
         </div>

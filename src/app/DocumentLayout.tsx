@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { Ubuntu } from "next/font/google";
 import "./globals.css";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import type { Locale } from "@/lib/locales";
 import { cn } from "@/lib/utils";
 
 const ubuntu = Ubuntu({
@@ -11,25 +11,20 @@ const ubuntu = Ubuntu({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: SITE_URL,
-  title: SITE_NAME,
-  description: SITE_DESCRIPTION,
-  applicationName: SITE_NAME,
-};
-
-export default function RootLayout({
+export default function DocumentLayout({
   children,
+  locale,
 }: Readonly<{
   children: React.ReactNode;
+  locale: Locale;
 }>) {
   return (
     <html
-      lang="id"
+      lang={locale}
       className={cn("h-full", "antialiased", ubuntu.variable, "font-sans")}
     >
       <body className="flex min-h-full flex-col font-sans antialiased">
-        {children}
+        <I18nProvider locale={locale}>{children}</I18nProvider>
       </body>
     </html>
   );

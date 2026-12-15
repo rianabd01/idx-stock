@@ -201,13 +201,20 @@ def get_news_articles(
                 ) as impacted_tickers
             FROM target_articles ta
             JOIN news_sources s ON s.id = ta.source_id
-            LEFT JOIN article_impact_analysis aia ON aia.article_id = ta.id
-            LEFT JOIN article_impact_tickers ait ON ait.article_id = ta.id
+            LEFT JOIN LATERAL (
+                SELECT *
+                FROM article_impact_analysis
+                WHERE article_id = ta.id
+                ORDER BY analyzed_at DESC, id DESC
+                LIMIT 1
+            ) aia ON TRUE
+            LEFT JOIN article_impact_tickers ait ON ait.analysis_id = aia.id
             LEFT JOIN company_profiles cp ON cp.ticker = ait.ticker
             LEFT JOIN network_nodes nn ON (nn.id = 'COMPANY:' || ait.ticker)
             GROUP BY
                 ta.id, ta.source_id, ta.url, ta.title, ta.summary, ta.content,
-                ta.published_at, ta.scraped_at, ta.sort_dt, s.name, aia.id
+                ta.published_at, ta.scraped_at, ta.sort_dt, s.name, aia.id,
+                aia.relevance, aia.confidence, aia.reasoning
             ORDER BY ta.sort_dt DESC, ta.id DESC;
         """
         cur.execute(sql, exec_params)

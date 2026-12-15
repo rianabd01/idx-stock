@@ -16,6 +16,7 @@ class AIConfig:
     api_key: str
     base_url: str
     model: str
+    provider: str = "openai"
     timeout_seconds: int = 45
 
 @dataclass(frozen=True)
@@ -55,19 +56,23 @@ def get_database_config() -> DatabaseConfig:
 
 
 def get_ai_config() -> AIConfig:
+    provider = os.getenv("AI_PROVIDER", "openai").strip().lower()
+    if provider not in {"openai", "codex"}:
+        raise RuntimeError("AI_PROVIDER must be openai or codex")
     base_url = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
     if not base_url.startswith(("http://", "https://")):
         raise RuntimeError("AI_BASE_URL must use http:// or https://")
 
-    model = os.getenv("AI_MODEL", "gpt-4o-mini").strip()
+    model = os.getenv("AI_MODEL", "gpt-6-luna" if provider == "codex" else "gpt-4o-mini").strip()
     if not model:
         raise RuntimeError("AI_MODEL is required")
 
     return AIConfig(
-        api_key=_required_env("AI_API_KEY"),
+        provider=provider,
+        api_key=os.getenv("AI_API_KEY", "").strip() if provider == "codex" else _required_env("AI_API_KEY"),
         base_url=base_url,
         model=model,
-        timeout_seconds=_bounded_int_env("AI_TIMEOUT_SECONDS", 45, 1, 300),
+        timeout_seconds=_bounded_int_env("AI_TIMEOUT_SECONDS", 180 if provider == "codex" else 45, 1, 300),
     )
     
 def get_jina_config() -> JinaConfig:

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from curl_cffi import requests as curl_requests
 
 from app.services.news_analyzer import _message_content, _parse_response_json, clean_markdown
+from app.services.codex_cli import complete as codex_complete
 from app.core.config import AIConfig
 
 ANALYSIS_VERSION = "hybrid-v2"
@@ -283,16 +284,19 @@ def validate_impacts(impacts: list[dict], allowed_tickers: list[str]) -> tuple[l
     return selected, dropped
 
 def analyze_impact(config: AIConfig, title: str, content: str, candidate_rows: list[dict]) -> dict:
+    user_prompt = (
+        f"Judul: {title}\n\nIsi:\n{clean_markdown(content)[:4000]}\n\n"
+        f"Kandidat emiten:\n{build_candidates_context(candidate_rows)}"
+    )
+    if config.provider == "codex":
+        return parse_impact_response(codex_complete(config, IMPACT_SYSTEM_PROMPT, user_prompt))
     payload = {
         "model": config.model,
         "messages": [
             {"role": "system", "content": IMPACT_SYSTEM_PROMPT},
             {
                 "role": "user",
-                "content": (
-                    f"Judul: {title}\n\nIsi:\n{clean_markdown(content)[:4000]}\n\n"
-                    f"Kandidat emiten:\n{build_candidates_context(candidate_rows)}"
-                ),
+                "content": user_prompt,
             },
         ],
         "temperature": 0,

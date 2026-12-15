@@ -6,6 +6,7 @@ import re
 from curl_cffi import requests as curl_requests
 
 from app.core.config import AIConfig
+from app.services.codex_cli import complete as codex_complete
 
 # --- AI summarization -----------------------------------------------------
 
@@ -53,13 +54,16 @@ def _message_content(raw: dict) -> str:
 
 
 def summarize_article(config: AIConfig, title: str, content: str) -> str:
+    user_prompt = f"Judul: {title}\n\nIsi:\n{clean_markdown(content)[:PROMPT_CONTENT_MAX_CHARS]}"
+    if config.provider == "codex":
+        return codex_complete(config, SYSTEM_PROMPT, user_prompt).strip()
     payload = {
         "model": config.model,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {
                 "role": "user",
-                "content": f"Judul: {title}\n\nIsi:\n{clean_markdown(content)[:PROMPT_CONTENT_MAX_CHARS]}",
+                "content": user_prompt,
             },
         ],
         "temperature": 0,

@@ -14,8 +14,10 @@ from news_articles a
 where a.content is not null
   and not exists (
       select 1 from article_impact_analysis i
-      where i.article_id = a.id and i.model_name = %s
+      where i.article_id = a.id
   )
+  and (%s::date is null or coalesce(a.published_at, a.scraped_at) >= (%s::date::timestamp at time zone 'Asia/Jakarta'))
+  and (%s::date is null or coalesce(a.published_at, a.scraped_at) < ((%s::date + 1)::timestamp at time zone 'Asia/Jakarta'))
 order by coalesce(a.published_at, a.scraped_at) desc nulls last, a.id
 limit %s
 """
@@ -40,9 +42,9 @@ def fetch_company_profiles(conn) -> list[dict]:
         return list(cur.fetchall())
 
 
-def fetch_pending_articles(conn, model_name: str, limit: int) -> list[dict]:
+def fetch_pending_articles(conn, limit: int, date_from=None, date_to=None) -> list[dict]:
     with conn.cursor() as cur:
-        cur.execute(FETCH_PENDING_SQL, (model_name, limit))
+        cur.execute(FETCH_PENDING_SQL, (date_from, date_from, date_to, date_to, limit))
         return list(cur.fetchall())
 
 

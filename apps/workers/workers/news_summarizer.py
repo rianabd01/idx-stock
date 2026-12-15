@@ -5,7 +5,9 @@ Pipeline: news_articles (content available, summary is null)
 """
 
 import argparse
+import concurrent.futures
 import json
+import threading
 import time
 
 from app.core.config import get_ai_config
@@ -14,7 +16,7 @@ from app.repositories.news_repository import save_article_summary
 from app.services.news_analyzer import summarize_article
 
 
-def run_once(limit: int, sleep_seconds: float = 0.5) -> dict:
+def run_once(limit: int, workers: int = 4) -> dict:
     config = get_ai_config()
 
     with get_connection() as conn:
@@ -37,31 +39,26 @@ def run_once(limit: int, sleep_seconds: float = 0.5) -> dict:
         "summarized": 0,
         "errors": [],
     }
+    lock = threading.Lock()
 
-    for row in articles:
+    def worker(row: dict) -> None:
         try:
             summary = summarize_article(config, row["title"], row["content"])
             if summary:
                 with get_connection() as conn:
                     save_article_summary(conn, row["id"], summary)
                     conn.commit()
-                result["summarized"] += 1
-                print(f"summary ok {row['id']}: {summary[:80]}", flush=True)
+                with lock:
+                    result["summarized"] += 1
+                    print(f"summary ok {row['id']}: {summary[:80]}", flush=True)
         except Exception as exc:
-            err_str = str(exc).lower()
-            result["errors"].append(
-                {"article_id": row["id"], "error": str(exc)[:300]}
-            )
-            if "429" in err_str:
-                print(
-                    "[WARN] AI rate limited (429). Sleeping 30s before stopping batch...",
-                    flush=True,
+            with lock:
+                result["errors"].append(
+                    {"article_id": row["id"], "error": str(exc)[:300]}
                 )
-                time.sleep(30)
-                break
-            if "connection" in err_str or "shutdown" in err_str:
-                break
-        time.sleep(sleep_seconds)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
+        list(executor.map(worker, articles))
 
     return result
 
@@ -72,6 +69,7 @@ def main() -> None:
         "--once", action="store_true", help="Run one summarization cycle and exit."
     )
     parser.add_argument("--limit", type=int, default=10, help="Max articles per cycle.")
+    parser.add_argument("--workers", type=int, default=4, help="Parallel worker threads.")
     parser.add_argument(
         "--interval",
         type=int,
@@ -82,7 +80,7 @@ def main() -> None:
 
     while True:
         try:
-            summary = run_once(args.limit)
+            summary = run_once(args.limit, workers=args.workers)
             print(json.dumps(summary, ensure_ascii=False), flush=True)
 
             if args.once:

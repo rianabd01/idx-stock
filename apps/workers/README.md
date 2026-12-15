@@ -2,7 +2,7 @@
 
 Repository background workers untuk platform **IDX Stock**. Worker bertugas mengumpulkan sitemap berita, mengekstrak konten & ringkasan AI, menganalisis dampak saham (ticker impact), mengindeks company vault, serta menghasilkan vector embeddings.
 
-Semua worker menulis data matang ke database PostgreSQL (`idx2`), yang kemudian disajikan secara langsung oleh backend API (`idx-stock-backend`).
+Semua worker menulis data matang ke database PostgreSQL (`idx2`), yang kemudian disajikan secara langsung oleh [backend API](../api/README.md).
 
 ---
 
@@ -117,12 +117,11 @@ uv run python -m workers.profile_embeddings --once
 
 ## Database Contract
 
-- Backend `idx-stock-backend` adalah pemilik utama schema dan migration database (`alembic`).
+- Backend di `apps/api` adalah pemilik skema dan migrasi database (Alembic).
 - Workers **tidak membuat atau mengubah schema table**.
-- Sebelum menjalankan workers pada database baru, pastikan migrasi sudah dijalankan dari repository backend:
+- Sebelum menjalankan workers pada database baru, jalankan migrasi dari root monorepo:
   ```bash
-  github.com/rianabd01/idx-stock-backend
-  alembic upgrade head
+  (cd apps/api && uv run alembic upgrade head)
   ```
 
 ---

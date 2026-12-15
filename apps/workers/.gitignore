@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv
+.trae/
+__pycache__
+*.pyc
+.DS_Store
+graphify-out/
+# .trae
+# .rtk
+# AGENTS.md
+# CLAUDE.md

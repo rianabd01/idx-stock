@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { useI18n } from "@/i18n/I18nProvider";
 import { alternateLocale, paths } from "@/lib/locales";
+import { FinancialsPage } from "@/modules/financials";
 import { HomePage } from "@/modules/homepage";
 import { NetworkAnalysisPage } from "@/modules/network-analysis";
 import { NewsPage } from "@/modules/news-analysis";
@@ -20,10 +21,17 @@ export default function StockApp() {
   const alternate = alternateLocale(locale);
   const languageHref = paths.home[alternate] + (query ? `?${query}` : "");
   const tab = params.get("tab");
-  const activeTab = tab === "network" || tab === "news" ? tab : "home";
+  const activeTab =
+    tab === "network" || tab === "news"
+      ? tab
+      : tab === "issuers" || tab === "financials"
+        ? "issuers"
+        : "home";
   const ticker = params.get("node")?.trim() || params.get("ticker")?.trim();
   const selectedTickerForNetwork =
     activeTab === "network" && ticker ? ticker.toUpperCase() : null;
+  const selectedIssuerTicker =
+    activeTab === "issuers" && ticker ? ticker.toUpperCase() : null;
   const { themeMode, resolvedTheme, setThemeMode } = useThemeMode();
   const {
     user,
@@ -51,10 +59,18 @@ export default function StockApp() {
     url.searchParams.set("tab", tab);
     if (tab !== "network" || ticker) {
       url.searchParams.delete("node");
+    }
+    if (tab !== "issuers" || ticker) {
+      url.searchParams.delete("ticker");
+    }
+    if (tab !== "issuers" || !ticker) {
       url.searchParams.delete("ticker");
     }
     if (tab === "network" && ticker) {
       url.searchParams.set("node", ticker);
+    }
+    if (tab === "issuers" && ticker) {
+      url.searchParams.set("ticker", ticker);
     }
     if (url.href !== window.location.href) {
       router.push(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
@@ -86,6 +102,16 @@ export default function StockApp() {
           <NewsPage
             onInspectNetworkTicker={(ticker) =>
               navigateToTab("network", ticker)
+            }
+            theme={resolvedTheme}
+          />
+        )}
+
+        {activeTab === "issuers" && (
+          <FinancialsPage
+            selectedTicker={selectedIssuerTicker}
+            onSelectTicker={(nextTicker) =>
+              navigateToTab("issuers", nextTicker ?? undefined)
             }
             theme={resolvedTheme}
           />

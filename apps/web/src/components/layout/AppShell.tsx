@@ -18,7 +18,7 @@ import type { ThemeMode } from "@/hooks/useThemeMode";
 import { useI18n } from "@/i18n/I18nProvider";
 import { alternateLocale, languageNames, paths } from "@/lib/locales";
 
-export type NavTabId = "home" | "news" | "network";
+export type NavTabId = "home" | "news" | "issuers" | "network";
 
 interface AppShellProps {
   activeTab: NavTabId;
@@ -179,6 +179,27 @@ export function AppShell({
             }`}
           >
             {m.shell.news}
+          </Link>
+
+          <Link
+            href={`${homePath}?tab=issuers`}
+            prefetch={false}
+            onNavigate={(event) => {
+              event.preventDefault();
+              onChangeTab("issuers");
+            }}
+            aria-current={activeTab === "issuers" ? "page" : undefined}
+            className={`relative py-3.5 transition-colors cursor-pointer shrink-0 ${
+              activeTab === "issuers"
+                ? isDark
+                  ? "font-bold text-stone-100 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-red-500"
+                  : "font-bold text-stone-950 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-stone-950"
+                : isDark
+                  ? "text-stone-400 hover:text-stone-200"
+                  : "text-stone-500 hover:text-stone-900"
+            }`}
+          >
+            {m.shell.issuers}
           </Link>
 
           <Link

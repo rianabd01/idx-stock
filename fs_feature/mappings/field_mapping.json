@@ -1,0 +1,167 @@
+{
+  "version": "1.0.0",
+  "description": "Mapping eksplisit dari JSON sample (fs_feature/samples/*.json) ke tabel PostgreSQL sesuai migrasi 20261219_0001_financial_statements.py.",
+  "tables": {
+    "company_profiles": {
+      "source_path": "$.company_profile",
+      "strategy": "insert_if_missing_stub",
+      "conflict_key": ["ticker"],
+      "columns": {
+        "ticker": "$.company_profile.ticker",
+        "company_name": "$.company_profile.company_name",
+        "sector": "$.company_profile.sector",
+        "subsector": "$.company_profile.subsector",
+        "source_path": "concat('poc://fs_feature/', $.company_profile.ticker)",
+        "profile_hash": "sha256(json($.company_profile))"
+      },
+      "note": "Wajib agar instrumen seperti XCID & XCIS yang belum ada di company_vault tidak gagal FK constraint."
+    },
+    "fx_rates": {
+      "source_path": "fx_rates_sample.json:$.rates[]",
+      "strategy": "upsert",
+      "conflict_key": ["rate_date", "base_currency", "quote_currency", "rate_source"],
+      "columns": {
+        "rate_date": "$.rate_date",
+        "base_currency": "$.base_currency",
+        "quote_currency": "$.quote_currency",
+        "rate_source": "$.rate_source",
+        "rate": "$.rate",
+        "raw_meta": "$.raw_meta"
+      }
+    },
+    "financial_reports": {
+      "source_path": "$.report",
+      "strategy": "upsert_with_versioning",
+      "conflict_key": ["ticker", "fiscal_year", "fiscal_period", "period_months", "entity_scope", "revision_no"],
+      "latest_rule": "Jika $.report.is_latest = true, set is_latest = false pada revisi lain di periode+scope yang sama sebelum insert/update agar partial unique index idx_fin_reports_latest selalu terpenuhi.",
+      "columns": {
+        "ticker": "$.report.ticker",
+        "fiscal_year": "$.report.fiscal_year",
+        "fiscal_period": "$.report.fiscal_period",
+        "period_start": "$.report.period_start",
+        "period_end": "$.report.period_end",
+        "period_months": "$.report.period_months",
+        "audit_status": "$.report.audit_status",
+        "entity_scope": "$.report.entity_scope",
+        "taxonomy_type": "$.report.taxonomy_type",
+        "is_sharia": "$.report.is_sharia",
+        "accounting_standard": "$.report.accounting_standard",
+        "bs_format": "$.report.bs_format",
+        "is_format": "$.report.is_format",
+        "cf_format": "$.report.cf_format",
+        "revision_no": "$.report.revision_no",
+        "is_restated": "$.report.is_restated",
+        "is_latest": "$.report.is_latest",
+        "currency": "$.report.currency",
+        "functional_currency": "$.report.functional_currency",
+        "unit_scale": "$.report.unit_scale",
+        "fx_closing_rate": "$.report.fx_closing_rate",
+        "fx_average_rate": "$.report.fx_average_rate",
+        "fx_rate_source": "$.report.fx_rate_source",
+        "source_type": "$.report.source_type",
+        "source_url": "$.report.source_url",
+        "file_hash": "sha256(sample_file_bytes)",
+        "filed_at": "$.report.filed_at",
+        "raw_meta": "$.report.raw_meta"
+      }
+    },
+    "financial_statement_items": {
+      "source_path": "$.items[]",
+      "strategy": "upsert",
+      "conflict_key": ["report_id", "statement_type", "raw_key", "period_basis"],
+      "account_resolution": "lookup financial_account_aliases (exact taxonomy+standard -> fallback generic)",
+      "normalization_rule": {
+        "currency": "amount = raw_amount * report.unit_scale",
+        "percent": "amount = raw_amount (JANGAN dikali unit_scale)",
+        "ratio": "amount = raw_amount (JANGAN dikali unit_scale)",
+        "shares": "amount = raw_amount (JANGAN dikali unit_scale)",
+        "per_share": "amount = raw_amount (JANGAN dikali unit_scale)",
+        "count": "amount = raw_amount (JANGAN dikali unit_scale)",
+        "unmapped_default": "amount = raw_amount * report.unit_scale"
+      },
+      "columns": {
+        "report_id": "fk(financial_reports.id)",
+        "statement_type": "$.statement_type",
+        "section_code": "$.section_code",
+        "account_code": "resolved(account_aliases)",
+        "raw_key": "$.raw_key",
+        "raw_label": "$.raw_label",
+        "raw_amount": "$.raw_amount",
+        "amount": "normalized(raw_amount, unit_scale, account.value_type)",
+        "period_basis": "$.period_basis",
+        "sort_order": "$.sort_order",
+        "is_total": "$.is_total",
+        "extra": "$.extra || '{}'"
+      }
+    },
+    "financial_highlights": {
+      "source_path": "computed from financial_reports + normalized financial_statement_items",
+      "strategy": "upsert",
+      "conflict_key": ["report_id"],
+      "account_to_column": {
+        "is.revenue": "revenue",
+        "is.operating_income": "operating_income",
+        "is.net_income_parent": "net_income_parent",
+        "bs.total_assets": "total_assets",
+        "bs.total_liabilities": "total_liabilities",
+        "bs.total_equity_parent": "total_equity_parent",
+        "bs.cash_and_equivalents": "cash_and_equivalents",
+        "bk.casa_pct": "casa_pct",
+        "bk.npl_gross_pct": "npl_gross_pct",
+        "bk.temp_syirkah_funds": "total_deposits",
+        "fin.receivables_net": "total_loans",
+        "ins.service_revenue": "insurance_service_rev",
+        "ins.service_expense": "insurance_service_exp",
+        "cic.net_asset_value": "net_asset_value",
+        "cic.units_outstanding": "units_outstanding"
+      },
+      "extra_metrics_accounts": {
+        "bk.lar_pct": "lar_pct",
+        "ins.service_result": "insurance_service_result",
+        "prop.sales_revenue": "property_sales_revenue",
+        "prop.recurring_revenue": "property_recurring_revenue",
+        "fin.financing_income": "financing_income"
+      },
+      "fx_conversion_rules": {
+        "IDR": {
+          "fx_closing_rate_used": 1,
+          "fx_average_rate_used": 1,
+          "revenue_idr": "revenue",
+          "net_income_parent_idr": "net_income_parent",
+          "total_assets_idr": "total_assets",
+          "total_equity_parent_idr": "total_equity_parent"
+        },
+        "NON_IDR": {
+          "fx_closing_rate_used": "report.fx_closing_rate",
+          "fx_average_rate_used": "report.fx_average_rate",
+          "revenue_idr": "revenue * fx_average_rate",
+          "net_income_parent_idr": "net_income_parent * fx_average_rate",
+          "total_assets_idr": "total_assets * fx_closing_rate",
+          "total_equity_parent_idr": "total_equity_parent * fx_closing_rate"
+        }
+      },
+      "derived_ratios": {
+        "npm_pct": "net_income_parent / revenue * 100 (jika keduanya ada dan revenue != 0)",
+        "roa_pct": "net_income_parent / total_assets * 100 (catatan: belum disetahunkan untuk interim)",
+        "roe_pct": "net_income_parent / total_equity_parent * 100",
+        "der": "total_liabilities / total_equity_parent",
+        "nav_per_unit": "net_asset_value / units_outstanding (khusus KIK)"
+      }
+    },
+    "financial_ingest_logs": {
+      "source_path": "$.ingest_log (jika ingest_only=true) atau hasil eksekusi pipeline",
+      "strategy": "insert",
+      "columns": {
+        "report_id": "fk(financial_reports.id) atau NULL jika skipped/failed",
+        "ticker": "$.report.ticker atau $.ingest_log.ticker",
+        "source_type": "$.report.source_type atau $.ingest_log.source_type",
+        "source_url": "$.report.source_url atau $.ingest_log.source_url",
+        "status": "'mapped' jika sukses, atau $.ingest_log.status ('skipped'/'failed')",
+        "unmapped_items_count": "jumlah item dengan account_code IS NULL",
+        "duration_ms": "lama eksekusi dalam ms",
+        "error_message": "$.ingest_log.error_message atau NULL",
+        "meta": "metadata tambahan file sample"
+      }
+    }
+  }
+}

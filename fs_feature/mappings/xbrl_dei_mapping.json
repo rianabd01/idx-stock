@@ -1,0 +1,136 @@
+{
+  "version": "1.1.0",
+  "description": "Mapping eksplisit metadata IDX XBRL (idx-dei & Taxonomy.xsd) dan XLSX (sheet 1000000) ke kolom tabel financial_reports.",
+  "entry_point_pattern": "/ep/[^/]+/([a-zA-Z0-9_]+)$",
+  "taxonomy_type_map": {
+    "general": "general",
+    "property": "property",
+    "infrastructure": "infrastructure",
+    "financesharia": "financesharia",
+    "finance": "financesharia",
+    "banking": "financesharia",
+    "securities": "securities",
+    "insurance": "insurance",
+    "cic": "cic",
+    "financing": "financing"
+  },
+  "main_industry_map": {
+    "Umum": "general",
+    "General": "general",
+    "Properti": "property",
+    "Property": "property",
+    "Infrastruktur": "infrastructure",
+    "Infrastructure": "infrastructure",
+    "Keuangan dan Syariah": "financesharia",
+    "Financial and Sharia": "financesharia",
+    "Sekuritas": "securities",
+    "Securities": "securities",
+    "Asuransi": "insurance",
+    "Insurance": "insurance",
+    "Kontrak Investasi Kolektif": "cic",
+    "Collective Investment Contract": "cic",
+    "Pembiayaan": "financing",
+    "Financing": "financing"
+  },
+  "linkbase_format_regex": {
+    "bs_format": [
+      ["BS-PRE-\\d21\\d000", "classified"],
+      ["BS-PRE-\\d22\\d000", "liquidity"]
+    ],
+    "is_format": [
+      ["PL-PRE-\\d3[12]1000", "function"],
+      ["PL-PRE-\\d3[12]2000", "nature"]
+    ],
+    "cf_format": [
+      ["CF-PRE-\\d51\\d000", "direct"],
+      ["CF-PRE-\\d52\\d000", "indirect"]
+    ]
+  },
+  "xlsx_sheet_format_regex": {
+    "bs_format": [
+      ["^\\d21\\d000$", "classified"],
+      ["^\\d22\\d000$", "liquidity"]
+    ],
+    "is_format": [
+      ["^\\d3[12]1000$", "function"],
+      ["^\\d3[12]2000$", "nature"]
+    ],
+    "cf_format": [
+      ["^\\d51\\d000$", "direct"],
+      ["^\\d52\\d000$", "indirect"]
+    ]
+  },
+  "dei_field_map": {
+    "EntityCode": "ticker",
+    "EntityName": "company_name",
+    "Sector": "sector",
+    "Subsector": "subsector",
+    "Industry": "industry",
+    "Subindustry": "subindustry",
+    "EntityMainIndustry": "main_industry",
+    "SelectedAccountingStandards": "accounting_standard",
+    "PeriodOfFinancialStatementsSubmissions": "submission_period",
+    "CurrentPeriodStartDate": "period_start",
+    "CurrentPeriodEndDate": "period_end",
+    "DescriptionOfPresentationCurrency": "presentation_currency",
+    "LevelOfRoundingUsedInFinancialStatements": "presentation_rounding",
+    "TypeOfReportOnFinancialStatements": "audit_status_raw",
+    "WhetherTheFinancialStatementsAreOfAnIndividualEntityOrAGroupOfEntities": "entity_scope_raw",
+    "DateOfBoardOfDirectorsStatementLetter": "filed_at",
+    "ConversionRateAtReportingDateIfPresentationCurrencyIsOtherThanRupiah": "filing_fx_rate"
+  },
+  "period_map": {
+    "Kuartal I": { "fiscal_period": "Q1", "period_months": 3 },
+    "First Quarter": { "fiscal_period": "Q1", "period_months": 3 },
+    "Kuartal II": { "fiscal_period": "Q2", "period_months": 6 },
+    "Second Quarter": { "fiscal_period": "Q2", "period_months": 6 },
+    "Kuartal III": { "fiscal_period": "Q3", "period_months": 9 },
+    "Third Quarter": { "fiscal_period": "Q3", "period_months": 9 },
+    "Tahunan": { "fiscal_period": "FY", "period_months": 12 },
+    "Annual": { "fiscal_period": "FY", "period_months": 12 }
+  },
+  "rounding_scale_map": {
+    "Satuan Penuh": 1,
+    "Full Amount": 1,
+    "Ribuan": 1000,
+    "In Thousand": 1000,
+    "Jutaan": 1000000,
+    "In Million": 1000000,
+    "Miliaran": 1000000000,
+    "In Billion": 1000000000
+  },
+  "currency_map": {
+    "Rupiah": "IDR",
+    "IDR": "IDR",
+    "Dollar Amerika": "USD",
+    "USD": "USD"
+  },
+  "audit_status_map": {
+    "Tidak Diaudit": "unaudited",
+    "Unaudit": "unaudited",
+    "Penelaahan Terbatas": "limited_review",
+    "Ditelaah secara Terbatas": "limited_review",
+    "Limited Review": "limited_review",
+    "Audit": "audited",
+    "Diaudit": "audited"
+  },
+  "entity_scope_map": {
+    "Entitas grup": "consolidated",
+    "Group entity": "consolidated",
+    "Entitas tunggal": "parent_only",
+    "Individual entity": "parent_only"
+  },
+  "contexts": {
+    "current_instant": "CurrentYearInstant",
+    "current_duration": "CurrentYearDuration"
+  },
+  "fx_sanity": {
+    "min_usd_idr": 10000,
+    "max_usd_idr": 30000,
+    "max_deviation_pct_from_ref": 5.0
+  },
+  "unit_scale_rule": {
+    "idx_xbrl": "Angka numerik di instance.xbrl BEI sudah satuan penuh (unit_scale = 1); rounding asli disimpan di raw_meta.presentation_rounding.",
+    "idx_xlsx": "Angka numerik di FinancialStatement-*.xlsx masih terskala sesuai LevelOfRoundingUsedInFinancialStatements; wajib dikali unit_scale."
+  }
+}

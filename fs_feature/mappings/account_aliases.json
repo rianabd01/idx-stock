@@ -1,0 +1,733 @@
+{
+  "description": "Mapping eksplisit dari raw_key/tag sumber ke account_code kanonik di tabel financial_account_aliases. Aturan resolusi: coba match spesifik (source_type + source_key + taxonomy_type + accounting_standard), lalu fallback ke (taxonomy_type='', accounting_standard='').",
+  "aliases": [
+    {
+      "source_type": "manual",
+      "source_key": "Assets",
+      "account_code": "bs.total_assets",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "manual",
+      "source_key": "CashAndCashEquivalents",
+      "account_code": "bs.cash_and_equivalents",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "manual",
+      "source_key": "Liabilities",
+      "account_code": "bs.total_liabilities",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "manual",
+      "source_key": "EquityAttributableToParentEntity",
+      "account_code": "bs.total_equity_parent",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "manual",
+      "source_key": "SalesAndRevenue",
+      "account_code": "is.revenue",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "manual",
+      "source_key": "OperatingIncome",
+      "account_code": "is.operating_income",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "manual",
+      "source_key": "ProfitLossAttributableToParentEntity",
+      "account_code": "is.net_income_parent",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "manual",
+      "source_key": "PropertySalesRevenue",
+      "account_code": "prop.sales_revenue",
+      "taxonomy_type": "property",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "RecurringPropertyRevenue",
+      "account_code": "prop.recurring_revenue",
+      "taxonomy_type": "property",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "TemporarySyirkahFunds",
+      "account_code": "bk.temp_syirkah_funds",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": "PSAK_SYARIAH"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "BankCASARatioPct",
+      "account_code": "bk.casa_pct",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "BankNPLGrossPct",
+      "account_code": "bk.npl_gross_pct",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "BankNPFGrossPct",
+      "account_code": "bk.npl_gross_pct",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": "PSAK_SYARIAH"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "BankLARPct",
+      "account_code": "bk.lar_pct",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "InsuranceRevenue",
+      "account_code": "ins.service_revenue",
+      "taxonomy_type": "insurance",
+      "accounting_standard": "PSAK_117"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "InsuranceServiceExpenses",
+      "account_code": "ins.service_expense",
+      "taxonomy_type": "insurance",
+      "accounting_standard": "PSAK_117"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "InsuranceServiceResult",
+      "account_code": "ins.service_result",
+      "taxonomy_type": "insurance",
+      "accounting_standard": "PSAK_117"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "NetAssetValue",
+      "account_code": "cic.net_asset_value",
+      "taxonomy_type": "cic",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "ParticipationUnitsOutstanding",
+      "account_code": "cic.units_outstanding",
+      "taxonomy_type": "cic",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "FinancingIncome",
+      "account_code": "fin.financing_income",
+      "taxonomy_type": "financing",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "manual",
+      "source_key": "FinancingReceivablesNet",
+      "account_code": "fin.receivables_net",
+      "taxonomy_type": "financing",
+      "accounting_standard": "PSAK"
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "Assets",
+      "account_code": "bs.total_assets",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "CurrentAssets",
+      "account_code": "bs.current_assets",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "NonCurrentAssets",
+      "account_code": "bs.non_current_assets",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "CashAndCashEquivalents",
+      "account_code": "bs.cash_and_equivalents",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "Liabilities",
+      "account_code": "bs.total_liabilities",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "CurrentLiabilities",
+      "account_code": "bs.current_liabilities",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "NonCurrentLiabilities",
+      "account_code": "bs.non_current_liabilities",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "LongTermBankLoans",
+      "account_code": "bs.long_term_bank_loans",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "CurrentMaturitiesOfFinanceLeaseLiabilities",
+      "account_code": "bs.lease_liabilities_current",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "LongTermFinanceLeaseLiabilities",
+      "account_code": "bs.lease_liabilities_non_current",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "Equity",
+      "account_code": "bs.total_equity",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "EquityAttributableToEquityOwnersOfParentEntity",
+      "account_code": "bs.total_equity_parent",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "SalesAndRevenue",
+      "account_code": "is.revenue",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "CostOfSalesAndRevenue",
+      "account_code": "is.cost_of_revenue",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "GrossProfit",
+      "account_code": "is.gross_profit",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "ProfitLossBeforeIncomeTax",
+      "account_code": "is.profit_before_tax",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "ProfitLoss",
+      "account_code": "is.net_income_total",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "ProfitLossAttributableToParentEntity",
+      "account_code": "is.net_income_parent",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "ProfitLossAttributableToNonControllingInterests",
+      "account_code": "is.net_income_nci",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "BasicEarningsLossPerShareFromContinuingOperations",
+      "account_code": "is.eps_basic",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "DilutedEarningsLossPerShareFromContinuingOperations",
+      "account_code": "is.eps_diluted",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "BasicEarningsLossPerShareFromDiscontinuedOperations",
+      "account_code": "is.eps_basic_discontinued",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "DilutedEarningsLossPerShareFromDiscontinuedOperations",
+      "account_code": "is.eps_diluted_discontinued",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "Depreciation",
+      "account_code": "is.depreciation",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "NetCashFlowsReceivedFromUsedInOperatingActivities",
+      "account_code": "cf.operating",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "PaymentsForAcquisitionOfPropertyPlantAndEquipment",
+      "account_code": "cf.capex_ppe",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "InterestIncome",
+      "account_code": "bk.interest_income",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "InterestExpenses",
+      "account_code": "bk.interest_expense",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "Cash",
+      "account_code": "bk.cash",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "LoansThirdParties",
+      "account_code": "bk.loans_third_parties",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "LoansRelatedParties",
+      "account_code": "bk.loans_related_parties",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "AllowanceForImpairmentLossesForLoans",
+      "account_code": "bk.loans_allowance",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "CurrentAccountsThirdParties",
+      "account_code": "bk.deposits_giro_third",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "CurrentAccountsRelatedParties",
+      "account_code": "bk.deposits_giro_related",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "SavingsThirdParties",
+      "account_code": "bk.deposits_saving_third",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "SavingsRelatedParties",
+      "account_code": "bk.deposits_saving_related",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "TimeDepositsThirdParties",
+      "account_code": "bk.deposits_time_third",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "TimeDepositsRelatedParties",
+      "account_code": "bk.deposits_time_related",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "LiabilitiesTemporarySyirkahFundsAndEquity",
+      "account_code": "bk.liab_temp_equity_total",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "TemporarySyirkahFunds",
+      "account_code": "bk.temp_syirkah_funds",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "NonPerformingFinancingGross",
+      "account_code": "bk.npl_gross_pct",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xbrl",
+      "source_key": "NonPerformingFinancingNet",
+      "account_code": "bk.npf_net_pct",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total assets",
+      "account_code": "bs.total_assets",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total current assets",
+      "account_code": "bs.current_assets",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total non-current assets",
+      "account_code": "bs.non_current_assets",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "cash and cash equivalents",
+      "account_code": "bs.cash_and_equivalents",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "cash",
+      "account_code": "bk.cash",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total liabilities",
+      "account_code": "bs.total_liabilities",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total current liabilities",
+      "account_code": "bs.current_liabilities",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total non-current liabilities",
+      "account_code": "bs.non_current_liabilities",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total equity",
+      "account_code": "bs.total_equity",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total equity attributable to equity owners of parent entity",
+      "account_code": "bs.total_equity_parent",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total liabilities, temporary syirkah funds and equity",
+      "account_code": "bk.liab_temp_equity_total",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total temporary syirkah funds",
+      "account_code": "bk.temp_syirkah_funds",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "sales and revenue",
+      "account_code": "is.revenue",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "cost of sales and revenue",
+      "account_code": "is.cost_of_revenue",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "gross profit",
+      "account_code": "is.gross_profit",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total gross profit",
+      "account_code": "is.gross_profit",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total profit from operation",
+      "account_code": "is.operating_income",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total profit (loss) before tax",
+      "account_code": "is.profit_before_tax",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total profit (loss)",
+      "account_code": "is.net_income_total",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "profit (loss) attributable to parent entity",
+      "account_code": "is.net_income_parent",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "profit (loss) attributable to non-controlling interests",
+      "account_code": "is.net_income_nci",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "basic earnings (loss) per share from continuing operations",
+      "account_code": "is.eps_basic",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "diluted earnings (loss) per share from continuing operations",
+      "account_code": "is.eps_diluted",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "basic earnings (loss) per share from discontinued operations",
+      "account_code": "is.eps_basic_discontinued",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "diluted earnings (loss) per share from discontinued operations",
+      "account_code": "is.eps_diluted_discontinued",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "interest income",
+      "account_code": "bk.interest_income",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "interest expenses",
+      "account_code": "bk.interest_expense",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "loans third parties",
+      "account_code": "bk.loans_third_parties",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "loans related parties",
+      "account_code": "bk.loans_related_parties",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "allowance for impairment losses for loans",
+      "account_code": "bk.loans_allowance",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "current accounts third parties",
+      "account_code": "bk.deposits_giro_third",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "current accounts related parties",
+      "account_code": "bk.deposits_giro_related",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "savings third parties",
+      "account_code": "bk.deposits_saving_third",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "savings related parties",
+      "account_code": "bk.deposits_saving_related",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "time deposits third parties",
+      "account_code": "bk.deposits_time_third",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "time deposits related parties",
+      "account_code": "bk.deposits_time_related",
+      "taxonomy_type": "financesharia",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "total net cash flows received from (used in) operating activities",
+      "account_code": "cf.operating",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "payments for acquisition of property, plant and equipment",
+      "account_code": "cf.capex_ppe",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "long-term bank loans",
+      "account_code": "bs.long_term_bank_loans",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "current maturities of finance lease liabilities",
+      "account_code": "bs.lease_liabilities_current",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    },
+    {
+      "source_type": "idx_xlsx",
+      "source_key": "long-term finance lease liabilities",
+      "account_code": "bs.lease_liabilities_non_current",
+      "taxonomy_type": "",
+      "accounting_standard": ""
+    }
+  ]
+}
